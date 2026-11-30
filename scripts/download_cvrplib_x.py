@@ -1,7 +1,7 @@
 """Download and independently validate all 100 CVRPLib Set X instances (.vrp + .sol BKS).
 
 Uses the official CVRPLib instances page (PUC-Rio) to discover Set X entries,
-downloads each .vrp and .sol pair, validates 100/100 pairs with `cvrp validate --ids cvrplib-x`,
+downloads each .vrp and .sol pair, validates 100/100 pairs with `cvrp validate`,
 and writes a reproducible `manifest.csv` with SHA-256 hashes and BKS metadata.
 """
 
@@ -141,7 +141,7 @@ def load_candidates(path: Path) -> dict[str, tuple[str, str]]:
 
 def validate_pair(cvrp_exe: Path, vrp: Path, sol: Path) -> tuple[int, int]:
     proc = subprocess.run(
-        [str(cvrp_exe), "validate", str(vrp), str(sol), "--ids", "cvrplib-x"],
+        [str(cvrp_exe), "validate", str(vrp), str(sol)],
         capture_output=True,
         text=True,
         timeout=30,
