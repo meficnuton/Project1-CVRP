@@ -53,8 +53,16 @@ private:
     Cost try_two_opt(Node a, Node b);
 };
 
+enum class Crossover { OX, PMX, CX };
+enum class Mutation { Swap, Inversion, Insertion };
+
 Route ox(const Route& parent_a, const Route& parent_b, Node left, Node right);
-void mutate(Route& tour, std::mt19937_64& rng);
+Route pmx(const Route& parent_a, const Route& parent_b, Node left, Node right);
+Route cx(const Route& parent_a, const Route& parent_b);
+Route crossover_tours(const Route& parent_a, const Route& parent_b,
+                      Crossover kind, std::mt19937_64& rng);
+
+void mutate(Route& tour, std::mt19937_64& rng, Mutation kind = Mutation::Swap);
 Route flatten_routes(const Solution& sol);
 
 struct SearchConfig {
@@ -64,6 +72,8 @@ struct SearchConfig {
     double ls_prob{1.0};        // probability of applying local search to each MA offspring
     std::size_t population{24};
     std::size_t neighbors{20};
+    Crossover crossover{Crossover::OX};
+    Mutation mutation{Mutation::Swap};
 };
 
 struct SearchResult {

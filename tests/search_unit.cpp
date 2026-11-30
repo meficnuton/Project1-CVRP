@@ -31,27 +31,46 @@ Instance make_instance(const std::vector<Customer>& nodes, Cost capacity) {
     return inst;
 }
 
-void test_ox_and_mutation(std::mt19937_64& rng) {
+void test_crossovers_and_mutations(std::mt19937_64& rng) {
     Route a(12);
     std::iota(a.begin(), a.end(), Node{1});
     Route b = a;
+
+    const auto is_valid_perm = [&](const Route& tour) {
+        Route sorted = tour;
+        std::sort(sorted.begin(), sorted.end());
+        return sorted == a;
+    };
 
     for (int trial = 0; trial < 200; ++trial) {
         std::shuffle(b.begin(), b.end(), rng);
         const Node lo = trial % 6;
         const Node hi = 6 + (trial % 6);
 
-        Route child = ox(a, b, lo, hi);
-        require(std::equal(child.begin() + lo, child.begin() + hi + 1, a.begin() + lo));
+        // OX: preserves segment a[lo..hi] and permutation validity.
+        Route child_ox = ox(a, b, lo, hi);
+        require(std::equal(child_ox.begin() + lo, child_ox.begin() + hi + 1, a.begin() + lo));
+        require(is_valid_perm(child_ox));
 
-        Route sorted = child;
-        std::sort(sorted.begin(), sorted.end());
-        require(sorted == a);
+        // PMX: preserves segment a[lo..hi] and permutation validity.
+        Route child_pmx = pmx(a, b, lo, hi);
+        require(std::equal(child_pmx.begin() + lo, child_pmx.begin() + hi + 1, a.begin() + lo));
+        require(is_valid_perm(child_pmx));
 
-        mutate(child, rng);
-        sorted = child;
-        std::sort(sorted.begin(), sorted.end());
-        require(sorted == a);
+        // CX: every gene comes from the same position in either parent_a or parent_b.
+        Route child_cx = cx(a, b);
+        require(is_valid_perm(child_cx));
+        for (Node i = 0; i < a.size(); ++i) {
+            require(child_cx[i] == a[i] || child_cx[i] == b[i]);
+        }
+
+        // All three mutations preserve permutation validity and modify the tour.
+        for (Mutation kind : {Mutation::Swap, Mutation::Inversion, Mutation::Insertion}) {
+            Route mutated = child_ox;
+            mutate(mutated, rng, kind);
+            require(is_valid_perm(mutated));
+            require(mutated != child_ox);
+        }
     }
 }
 
@@ -171,13 +190,14 @@ void test_ma_ls_prob_and_uncapped() {
 
 int main() {
     std::mt19937_64 rng(123);
-    test_ox_and_mutation(rng);
+    test_crossovers_and_mutations(rng);
     test_relocate_and_capacity();
     test_inter_route_swap();
     test_intra_route_two_opt();
     const int accepted = test_random_local_search_moves(rng);
     require(accepted > 0);
     test_ma_ls_prob_and_uncapped();
-    std::cout << "Checked 200 OX/mutations; validated " << accepted << " accepted random moves\n";
+    std::cout << "Checked 200 OX/PMX/CX + mutations; validated " << accepted
+              << " accepted random moves\n";
     return 0;
 }

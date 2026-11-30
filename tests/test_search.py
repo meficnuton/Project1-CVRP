@@ -61,6 +61,32 @@ class SearchTest(unittest.TestCase):
                 self.assertNotEqual(proc.returncode, 0)
                 self.assertIn('--ls-prob', proc.stderr)
 
+    def test_crossover_and_mutation_options(self):
+        with tempfile.TemporaryDirectory() as d:
+            for crossover in ('ox', 'pmx', 'cx'):
+                for mutation in ('swap', 'inversion', 'insertion'):
+                    sol = Path(d) / f'{crossover}-{mutation}.sol'
+                    self.run_cli(
+                        'solve', INSTANCE, '--method', 'ga', '--out', sol,
+                        '--steps', 25, '--seed', 17,
+                        '--crossover', crossover, '--mutation', mutation,
+                    )
+                    self.run_cli('validate', INSTANCE, sol)
+
+            bad_sol = Path(d) / 'bad.sol'
+            for extra, err in (
+                (['--method', 'ga', '--crossover', 'unknown'], '--crossover'),
+                (['--method', 'ga', '--mutation', 'unknown'], '--mutation'),
+                (['--method', 'multistart', '--crossover', 'pmx'], '--crossover'),
+                (['--method', 'multistart', '--mutation', 'inversion'], '--mutation'),
+            ):
+                proc = subprocess.run(
+                    [EXE, 'solve', INSTANCE, '--out', str(bad_sol), *extra],
+                    capture_output=True, text=True, timeout=15,
+                )
+                self.assertNotEqual(proc.returncode, 0)
+                self.assertIn(err, proc.stderr)
+
 
 if __name__ == '__main__':
     unittest.main()

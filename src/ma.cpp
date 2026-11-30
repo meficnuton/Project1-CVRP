@@ -99,7 +99,6 @@ SearchResult run_ma(const Instance& inst, const SearchConfig& cfg,
         return pop[pop[a].sol.cost <= pop[b].sol.cost ? a : b].tour;
     };
 
-    std::uniform_int_distribution<Node> cut_dist(0, identity.size() - 1);
     std::bernoulli_distribution should_mutate(kMutationProb);
 
     for (std::uint64_t t = 0; t < cfg.steps && !is_over(); ++t) {
@@ -108,12 +107,10 @@ SearchResult run_ma(const Instance& inst, const SearchConfig& cfg,
 
         const Route& parent_a = tournament_select();
         const Route& parent_b = tournament_select();
-        const Node cut1 = cut_dist(rng);
-        const Node cut2 = cut_dist(rng);
 
-        Route child_tour = ox(parent_a, parent_b, std::min(cut1, cut2), std::max(cut1, cut2));
+        Route child_tour = crossover_tours(parent_a, parent_b, cfg.crossover, rng);
         if (should_mutate(rng)) {
-            mutate(child_tour, rng);
+            mutate(child_tour, rng, cfg.mutation);
         }
 
         Solution child_sol = split(inst, child_tour);

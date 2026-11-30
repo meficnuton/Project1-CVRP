@@ -24,7 +24,8 @@ constexpr auto kUsage =
     "  cvrp solve INSTANCE --method savings|split|ga|multistart|ma --out FILE\n"
     "    split: --tour ID,ID,...\n"
     "    ga/multistart/ma: [--steps N] [--cpu-seconds S] [--seed N]\n"
-    "      [--population N] [--neighbors N] [--ls-cap N] [--ls-prob P] [--log FILE]\n"
+    "      [--population N] [--neighbors N] [--ls-cap N] [--ls-prob P]\n"
+    "      [--crossover ox|pmx|cx] [--mutation swap|inversion|insertion] [--log FILE]\n"
     "  cvrp validate INSTANCE FILE\n";
 
 std::ifstream open_input(const char* path) {
@@ -126,6 +127,28 @@ SolveOptions parse_solve_options(int argc, char** argv) {
                     opts.cfg.ls_prob < 0.0 || opts.cfg.ls_prob > 1.0) {
                     throw std::runtime_error("invalid --ls-prob (expected value in [0, 1])");
                 }
+            } else if (flag == "--crossover") {
+                const std::string_view kind(val);
+                if (kind == "ox") {
+                    opts.cfg.crossover = Crossover::OX;
+                } else if (kind == "pmx") {
+                    opts.cfg.crossover = Crossover::PMX;
+                } else if (kind == "cx") {
+                    opts.cfg.crossover = Crossover::CX;
+                } else {
+                    throw std::runtime_error("unknown --crossover (expected ox|pmx|cx)");
+                }
+            } else if (flag == "--mutation") {
+                const std::string_view kind(val);
+                if (kind == "swap") {
+                    opts.cfg.mutation = Mutation::Swap;
+                } else if (kind == "inversion") {
+                    opts.cfg.mutation = Mutation::Inversion;
+                } else if (kind == "insertion") {
+                    opts.cfg.mutation = Mutation::Insertion;
+                } else {
+                    throw std::runtime_error("unknown --mutation (expected swap|inversion|insertion)");
+                }
             } else if (flag == "--population" || flag == "--neighbors") {
                 const std::uint64_t n = parse_uint(val);
                 if (n == 0 || n > 3000) {
@@ -159,6 +182,10 @@ SolveOptions parse_solve_options(int argc, char** argv) {
     }
     if (seen_flags.count("--ls-prob") && opts.method != "ma") {
         throw std::runtime_error("--ls-prob is only valid for --method ma");
+    }
+    if ((seen_flags.count("--crossover") || seen_flags.count("--mutation")) &&
+        opts.method != "ga" && opts.method != "ma") {
+        throw std::runtime_error("--crossover/--mutation are only valid for --method ga or ma");
     }
     if ((opts.method == "split") != static_cast<bool>(opts.tour_arg)) {
         throw std::runtime_error("specify --tour only and always for split");
