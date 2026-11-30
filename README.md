@@ -13,7 +13,7 @@ Nghiên cứu, thiết kế và đánh giá các thuật toán giải bài toán
 - `report/`: báo cáo của dự án theo tuần.
 - Trong `report/week*`, chỉ các file `.pdf` được đưa vào Git; các file nguồn và file tạm được bỏ qua bằng `.gitignore`.
 - `docs/project-i/`: đặc tả, giao thức, kiến trúc (`architecture.md`) và bàn giao theo từng phiếu.
-- `src/`, `tests/`: solver C++17 và kiểm thử CLI bằng Python 3.10+.
+- `src/`, `tests/`: solver C++17 (tách riêng `ga.cpp`, `multistart.cpp`, `ma.cpp`, `local_search.cpp`) và kiểm thử CLI bằng Python 3.10+.
 - `scripts/`, `data/cvrplib-x/`: script tải & xác thực trọn bộ 100 instance CVRPLib Set X cùng `manifest.csv` (SHA-256, BKS).
 
 ## Tải và xác thực bộ dữ liệu CVRPLib Set X
@@ -22,7 +22,7 @@ Nghiên cứu, thiết kế và đánh giá các thuật toán giải bài toán
 python scripts/download_cvrplib_x.py --cvrp-exe build/cvrp.exe
 ```
 
-Script tải đủ 100 cặp `.vrp` / `.sol` BKS của bộ X vào `data/cvrplib-x/`, chạy `build/cvrp.exe validate ... --ids cvrplib-x` cho từng cặp và xuất `data/cvrplib-x/manifest.csv`. Các file thô `.vrp`/`.sol` được bỏ qua trong `.gitignore`; chỉ `manifest.csv` được theo dõi bằng Git.
+Script tải đủ 100 cặp `.vrp` / `.sol` BKS của bộ X vào `data/cvrplib-x/`, chạy `build/cvrp.exe validate` cho từng cặp và xuất `data/cvrplib-x/manifest.csv`. Các file thô `.vrp`/`.sol` được bỏ qua trong `.gitignore`; chỉ `manifest.csv` được theo dõi bằng Git.
 
 ## Build và kiểm thử solver
 
@@ -35,12 +35,12 @@ ctest --test-dir build --output-on-failure
 Trên Windows, dùng `build/cvrp.exe`; thay bằng `build/cvrp` trên Linux. `ctest` chạy cả oracle Split duyệt toàn bộ điểm cắt và các ca validator từ chối nghiệm sai.
 
 ```sh
-build/cvrp.exe solve sample.vrp --method savings --out sample-out.sol
-build/cvrp.exe validate sample.vrp sample-out.sol
-build/cvrp.exe validate X-n101-k25.vrp X-n101-k25.sol --ids cvrplib-x
+build/cvrp.exe solve data/cvrplib-x/X-n101-k25.vrp --method savings --out build/X-n101-k25-savings.sol
+build/cvrp.exe validate data/cvrplib-x/X-n101-k25.vrp build/X-n101-k25-savings.sol
+build/cvrp.exe validate data/cvrplib-x/X-n101-k25.vrp data/cvrplib-x/X-n101-k25.sol
 ```
 
-`--method split --tour 40,5,83,3` nhận một hoán vị theo **ID gốc** của khách trong instance tương ứng. Nghiệm do solver xuất luôn theo ID gốc. `--ids cvrplib-x` chỉ dùng cho file tham chiếu có quy ước nhãn bộ X. Solver hiện chỉ hỗ trợ CVRP đối xứng một kho, `EUC_2D` tọa độ nguyên, làm tròn từng cạnh và số tuyến tự do.
+Solver chuẩn hóa hoàn toàn theo định dạng **CVRPLib Set X**: file `.vrp` có kho là node `1`, các khách hàng là node `2..DIMENSION`; file `.sol` và tham số `--tour 1,2,3,4` dùng nhãn khách hàng `1..n` (tương thích trực tiếp với các file BKS của CVRPLib). Solver hỗ trợ CVRP đối xứng một kho, `EUC_2D` tọa độ nguyên, làm tròn từng cạnh và số tuyến tự do.
 
 ### GA, multi-start và MA
 
