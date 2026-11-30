@@ -51,4 +51,4 @@ for method in ga multistart ma; do
 done
 ```
 
-`--steps` là số con hoặc số lần khởi tạo lại, không phải số move; `--ls-cap` là trần candidate trên một nghiệm. Dùng `--cpu-seconds` khi đo theo CPU thay vì so theo số bước. Seed và số bước cố định tái lập trên cùng bản build; cột timestamp vẫn có thể khác.
+`--steps` là số con hoặc số lần khởi tạo lại, không phải số move; `--ls-cap` là trần candidate trên một nghiệm (`0` để chạy đến tối ưu cục bộ trên danh sách láng giềng); `--ls-prob` (chỉ dùng cho `ma`, mặc định `1.0`) là xác suất áp dụng Local Search lên mỗi cá thể con. Dùng `--cpu-seconds` khi đo theo CPU thay vì so theo số bước. Seed và số bước cố định tái lập trên cùng bản build; cột timestamp vẫn có thể khác.

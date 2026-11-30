@@ -78,7 +78,7 @@ Route flatten_routes(const Solution& sol) {
 
 SearchResult search(const Instance& inst, const std::string& method, const SearchConfig& cfg,
                     const Observe& emit, const Stop& stop) {
-    if (cfg.population < 2 || cfg.steps == 0 || cfg.ls_cap == 0 || cfg.neighbors == 0) {
+    if (cfg.population < 2 || cfg.steps == 0 || cfg.neighbors == 0) {
         throw std::invalid_argument("search options must be positive and population >= 2");
     }
     if (method == "ga") {

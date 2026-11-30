@@ -60,7 +60,8 @@ Route flatten_routes(const Solution& sol);
 struct SearchConfig {
     std::uint64_t seed{1};
     std::uint64_t steps{100};
-    std::uint64_t ls_cap{1000};
+    std::uint64_t ls_cap{1000}; // 0 = run local search until local optimum
+    double ls_prob{1.0};        // probability of applying local search to each MA offspring
     std::size_t population{24};
     std::size_t neighbors{20};
 };
@@ -68,6 +69,7 @@ struct SearchConfig {
 struct SearchResult {
     Solution best;
     std::uint64_t evaluations{};
+    std::uint64_t ls_runs{};
     std::uint64_t steps{};
 };
 

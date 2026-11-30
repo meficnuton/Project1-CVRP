@@ -9,8 +9,8 @@ namespace cvrp {
 
 SearchResult run_multistart(const Instance& inst, const SearchConfig& cfg,
                             const Observe& emit, const Stop& stop) {
-    if (cfg.steps == 0 || cfg.ls_cap == 0 || cfg.neighbors == 0) {
-        throw std::invalid_argument("multi-start LS requires positive steps, ls_cap, and neighbors");
+    if (cfg.steps == 0 || cfg.neighbors == 0) {
+        throw std::invalid_argument("multi-start LS requires positive steps and neighbors");
     }
 
     std::mt19937_64 rng(cfg.seed);
@@ -48,7 +48,7 @@ SearchResult run_multistart(const Instance& inst, const SearchConfig& cfg,
 
         if (!is_over()) {
             LocalSearch ls(inst, neighbors, std::move(sol));
-            while (ls.evaluated() < cfg.ls_cap && !is_over()) {
+            while ((cfg.ls_cap == 0 || ls.evaluated() < cfg.ls_cap) && !is_over()) {
                 const Cost prev_cost = ls.solution().cost;
                 if (!ls.advance()) {
                     break;
@@ -58,6 +58,7 @@ SearchResult run_multistart(const Instance& inst, const SearchConfig& cfg,
                 }
             }
             result.evaluations += ls.evaluated();
+            ++result.ls_runs;
         }
     }
 

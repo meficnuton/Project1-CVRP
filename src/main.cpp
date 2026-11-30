@@ -24,7 +24,7 @@ constexpr auto kUsage =
     "  cvrp solve INSTANCE --method savings|split|ga|multistart|ma --out FILE\n"
     "    split: --tour ID,ID,...\n"
     "    ga/multistart/ma: [--steps N] [--cpu-seconds S] [--seed N]\n"
-    "      [--population N] [--neighbors N] [--ls-cap N] [--log FILE]\n"
+    "      [--population N] [--neighbors N] [--ls-cap N] [--ls-prob P] [--log FILE]\n"
     "  cvrp validate INSTANCE FILE\n";
 
 std::ifstream open_input(const char* path) {
@@ -118,6 +118,14 @@ SolveOptions parse_solve_options(int argc, char** argv) {
                 opts.cfg.seed = parse_uint(val);
             } else if (flag == "--ls-cap") {
                 opts.cfg.ls_cap = parse_uint(val);
+            } else if (flag == "--ls-prob") {
+                std::size_t end = 0;
+                const std::string text(val);
+                opts.cfg.ls_prob = std::stod(text, &end);
+                if (end != text.size() || !std::isfinite(opts.cfg.ls_prob) ||
+                    opts.cfg.ls_prob < 0.0 || opts.cfg.ls_prob > 1.0) {
+                    throw std::runtime_error("invalid --ls-prob (expected value in [0, 1])");
+                }
             } else if (flag == "--population" || flag == "--neighbors") {
                 const std::uint64_t n = parse_uint(val);
                 if (n == 0 || n > 3000) {
@@ -148,6 +156,9 @@ SolveOptions parse_solve_options(int argc, char** argv) {
     }
     if (opts.cpu_budget > 0.0 && !seen_flags.count("--steps")) {
         opts.cfg.steps = std::numeric_limits<std::uint64_t>::max();
+    }
+    if (seen_flags.count("--ls-prob") && opts.method != "ma") {
+        throw std::runtime_error("--ls-prob is only valid for --method ma");
     }
     if ((opts.method == "split") != static_cast<bool>(opts.tour_arg)) {
         throw std::runtime_error("specify --tour only and always for split");
@@ -224,6 +235,7 @@ void handle_solve(int argc, char** argv) {
         std::cout << "cpu_seconds=" << total_cpu
                   << " steps=" << result.steps
                   << " evaluations=" << result.evaluations
+                  << " ls_runs=" << result.ls_runs
                   << " seed=" << opts.cfg.seed << '\n';
     } else {
         sol = (opts.method == "split") ? split(inst, tour) : savings(inst);

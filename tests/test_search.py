@@ -8,9 +8,12 @@ import unittest
 EXE, INSTANCE = map(lambda p: str(Path(p).resolve()), sys.argv[1:3])
 sys.argv[1:] = []
 
+
 class SearchTest(unittest.TestCase):
     def run_cli(self, *args):
-        return subprocess.run([EXE, *map(str, args)], check=True, capture_output=True, text=True, timeout=15)
+        return subprocess.run(
+            [EXE, *map(str, args)], check=True, capture_output=True, text=True, timeout=15
+        )
 
     def test_three_variants_are_feasible_and_reproducible(self):
         with tempfile.TemporaryDirectory() as d:
@@ -32,6 +35,32 @@ class SearchTest(unittest.TestCase):
                     self.assertEqual(costs[-1], int(sol.read_text().splitlines()[-1].split()[1]))
                     outputs.append((sol.read_bytes(), costs))
                 self.assertEqual(*outputs)
+
+    def test_ma_ls_prob_and_validation(self):
+        with tempfile.TemporaryDirectory() as d:
+            outputs = []
+            for rep in range(2):
+                sol = Path(d) / f'ma-prob-{rep}.sol'
+                res = self.run_cli('solve', INSTANCE, '--method', 'ma', '--out', sol,
+                                   '--steps', 40, '--seed', 17, '--ls-prob', '0.2', '--ls-cap', 0)
+                self.run_cli('validate', INSTANCE, sol)
+                self.assertIn('ls_runs=', res.stdout)
+                outputs.append(sol.read_bytes())
+            self.assertEqual(*outputs)
+
+            bad_sol = Path(d) / 'bad.sol'
+            for extra in (
+                ['--method', 'ma', '--ls-prob', '1.5'],
+                ['--method', 'ma', '--ls-prob', '-0.1'],
+                ['--method', 'ga', '--ls-prob', '0.2'],
+            ):
+                proc = subprocess.run(
+                    [EXE, 'solve', INSTANCE, '--out', str(bad_sol), *extra],
+                    capture_output=True, text=True, timeout=15,
+                )
+                self.assertNotEqual(proc.returncode, 0)
+                self.assertIn('--ls-prob', proc.stderr)
+
 
 if __name__ == '__main__':
     unittest.main()

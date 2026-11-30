@@ -129,6 +129,44 @@ int test_random_local_search_moves(std::mt19937_64& rng) {
     return accepted;
 }
 
+void test_ma_ls_prob_and_uncapped() {
+    Instance inst = make_instance(
+        {{0, 0, 0}, {1, 0, 2}, {9, 0, 2}, {10, 0, 2}, {11, 0, 2}, {-4, 5, 2}, {-5, 6, 2}}, 6);
+
+    // ls_prob = 0 must match pure GA identically (same RNG stream, zero LS runs).
+    SearchConfig base_cfg;
+    base_cfg.seed = 42;
+    base_cfg.steps = 50;
+    base_cfg.population = 10;
+    base_cfg.neighbors = 5;
+
+    const SearchResult ga_res = run_ga(inst, base_cfg, {});
+    SearchConfig ma0_cfg = base_cfg;
+    ma0_cfg.ls_prob = 0.0;
+    const SearchResult ma0_res = run_ma(inst, ma0_cfg, {});
+    require(ma0_res.ls_runs == 0 && ma0_res.evaluations == 0);
+    require(ma0_res.best.cost == ga_res.best.cost && ma0_res.best.routes == ga_res.best.routes);
+
+    // ls_prob = 1 must run LS on every step.
+    SearchConfig ma1_cfg = base_cfg;
+    ma1_cfg.ls_prob = 1.0;
+    ma1_cfg.ls_cap = 0; // run to local optimum
+    const SearchResult ma1_res = run_ma(inst, ma1_cfg, {});
+    validate_solution(inst, ma1_res.best);
+    require(ma1_res.ls_runs == base_cfg.steps && ma1_res.evaluations > 0);
+
+    // Fractional ls_prob must be deterministic and trigger on a strict subset of steps.
+    SearchConfig map_cfg = base_cfg;
+    map_cfg.ls_prob = 0.25;
+    map_cfg.ls_cap = 0;
+    const SearchResult run1 = run_ma(inst, map_cfg, {});
+    const SearchResult run2 = run_ma(inst, map_cfg, {});
+    validate_solution(inst, run1.best);
+    require(run1.ls_runs > 0 && run1.ls_runs < base_cfg.steps);
+    require(run1.ls_runs == run2.ls_runs && run1.evaluations == run2.evaluations);
+    require(run1.best.cost == run2.best.cost && run1.best.routes == run2.best.routes);
+}
+
 } // namespace
 
 int main() {
@@ -139,6 +177,7 @@ int main() {
     test_intra_route_two_opt();
     const int accepted = test_random_local_search_moves(rng);
     require(accepted > 0);
+    test_ma_ls_prob_and_uncapped();
     std::cout << "Checked 200 OX/mutations; validated " << accepted << " accepted random moves\n";
     return 0;
 }
