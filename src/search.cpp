@@ -1,8 +1,8 @@
 #include "search.hpp"
+
 #include <algorithm>
-#include <limits>
-#include <numeric>
 #include <stdexcept>
+
 #ifdef _WIN32
 #define WIN32_LEAN_AND_MEAN
 #ifndef NOMINMAX
@@ -18,134 +18,179 @@ namespace cvrp {
 double process_cpu_seconds() {
 #ifdef _WIN32
     FILETIME created{}, exited{}, kernel{}, user{};
-    if (!GetProcessTimes(GetCurrentProcess(), &created, &exited, &kernel, &user))
+    if (!GetProcessTimes(GetCurrentProcess(), &created, &exited, &kernel, &user)) {
         throw std::runtime_error("GetProcessTimes failed");
-    const auto ticks = [](FILETIME x) {
-        return (std::uint64_t{x.dwHighDateTime} << 32) | x.dwLowDateTime;
+    }
+    const auto to_ticks = [](FILETIME ft) {
+        return (std::uint64_t{ft.dwHighDateTime} << 32) | ft.dwLowDateTime;
     };
-    return static_cast<double>(ticks(kernel) + ticks(user)) * 1e-7;
+    return static_cast<double>(to_ticks(kernel) + to_ticks(user)) * 1e-7;
 #else
-    timespec t{};
-    if (clock_gettime(CLOCK_PROCESS_CPUTIME_ID, &t) != 0) throw std::runtime_error("CPU clock failed");
-    return static_cast<double>(t.tv_sec) + static_cast<double>(t.tv_nsec) * 1e-9;
+    timespec ts{};
+    if (clock_gettime(CLOCK_PROCESS_CPUTIME_ID, &ts) != 0) {
+        throw std::runtime_error("CPU clock failed");
+    }
+    return static_cast<double>(ts.tv_sec) + static_cast<double>(ts.tv_nsec) * 1e-9;
 #endif
 }
 
-Route ox(const Route& a, const Route& b, Node left, Node right) {
-    const Node n = a.size();
-    Route c(n);
-    std::vector<bool> used(n + 1);
-    for (Node i = left; i <= right; ++i) { c[i] = a[i]; used[a[i]] = true; }
-    Node put = (right + 1) % n;
-    for (Node j = 0; j < n; ++j) {
-        const auto x = b[(right + 1 + j) % n];
-        if (!used[x]) { c[put] = x; put = (put + 1) % n; }
+// Order Crossover (OX): copy parent_a[left..right], then fill remaining positions
+// circularly from parent_b starting at (right + 1) % n. Time: O(n).
+Route ox(const Route& parent_a, const Route& parent_b, Node left, Node right) {
+    const Node n = parent_a.size();
+    Route child(n);
+    std::vector<bool> used(n + 1, false);
+
+    for (Node i = left; i <= right; ++i) {
+        child[i] = parent_a[i];
+        used[parent_a[i]] = true;
     }
-    return c;
+
+    Node write_pos = (right + 1) % n;
+    for (Node step = 0; step < n; ++step) {
+        const Node gene = parent_b[(right + 1 + step) % n];
+        if (!used[gene]) {
+            child[write_pos] = gene;
+            write_pos = (write_pos + 1) % n;
+        }
+    }
+    return child;
 }
-void mutate(Route& seq, std::mt19937_64& rng) {
-    if (seq.size() < 2) return;
-    const Node a = std::uniform_int_distribution<Node>(0, seq.size()-1)(rng);
-    Node b = std::uniform_int_distribution<Node>(0, seq.size()-2)(rng);
-    if (b >= a) ++b;
-    std::swap(seq[a], seq[b]);
+
+// Partially Mapped Crossover (PMX): copy parent_a[left..right], resolve mapped conflicts
+// from parent_b[left..right], and fill remaining slots from parent_b. Time: O(n).
+Route pmx(const Route& parent_a, const Route& parent_b, Node left, Node right) {
+    const Node n = parent_a.size();
+    Route child(n, 0);
+    std::vector<bool> in_segment(n + 1, false);
+    std::vector<Node> pos_in_b(n + 1, 0);
+
+    for (Node i = 0; i < n; ++i) {
+        pos_in_b[parent_b[i]] = i;
+    }
+    for (Node i = left; i <= right; ++i) {
+        child[i] = parent_a[i];
+        in_segment[parent_a[i]] = true;
+    }
+
+    for (Node i = left; i <= right; ++i) {
+        const Node val = parent_b[i];
+        if (in_segment[val]) {
+            continue;
+        }
+        Node pos = i;
+        while (pos >= left && pos <= right) {
+            pos = pos_in_b[parent_a[pos]];
+        }
+        child[pos] = val;
+    }
+
+    for (Node i = 0; i < n; ++i) {
+        if (child[i] == 0) {
+            child[i] = parent_b[i];
+        }
+    }
+    return child;
 }
-namespace {
-Route flatten(const Solution& s) {
+
+// Cycle Crossover (CX): partition indices into permutation cycles and alternate
+// copying each cycle from parent_a and parent_b. Time: O(n).
+Route cx(const Route& parent_a, const Route& parent_b) {
+    const Node n = parent_a.size();
+    Route child(n, 0);
+    std::vector<Node> pos_in_a(n + 1, 0);
+    std::vector<bool> visited(n, false);
+
+    for (Node i = 0; i < n; ++i) {
+        pos_in_a[parent_a[i]] = i;
+    }
+
+    bool take_from_a = true;
+    for (Node start = 0; start < n; ++start) {
+        if (visited[start]) {
+            continue;
+        }
+        Node idx = start;
+        while (!visited[idx]) {
+            visited[idx] = true;
+            child[idx] = take_from_a ? parent_a[idx] : parent_b[idx];
+            idx = pos_in_a[parent_b[idx]];
+        }
+        take_from_a = !take_from_a;
+    }
+    return child;
+}
+
+Route crossover_tours(const Route& parent_a, const Route& parent_b,
+                      Crossover kind, std::mt19937_64& rng) {
+    if (kind == Crossover::CX) {
+        return cx(parent_a, parent_b);
+    }
+    std::uniform_int_distribution<Node> cut_dist(0, parent_a.size() - 1);
+    const Node cut1 = cut_dist(rng);
+    const Node cut2 = cut_dist(rng);
+    const Node left = std::min(cut1, cut2);
+    const Node right = std::max(cut1, cut2);
+    if (kind == Crossover::PMX) {
+        return pmx(parent_a, parent_b, left, right);
+    }
+    return ox(parent_a, parent_b, left, right);
+}
+
+void mutate(Route& tour, std::mt19937_64& rng, Mutation kind) {
+    if (tour.size() < 2) {
+        return;
+    }
+    const Node a = std::uniform_int_distribution<Node>(0, tour.size() - 1)(rng);
+    Node b = std::uniform_int_distribution<Node>(0, tour.size() - 2)(rng);
+    if (b >= a) {
+        ++b;
+    }
+
+    if (kind == Mutation::Swap) {
+        std::swap(tour[a], tour[b]);
+    } else if (kind == Mutation::Inversion) {
+        const Node lo = std::min(a, b);
+        const Node hi = std::max(a, b);
+        std::reverse(tour.begin() + static_cast<std::ptrdiff_t>(lo),
+                     tour.begin() + static_cast<std::ptrdiff_t>(hi + 1));
+    } else {
+        // Insertion: move tour[a] to index b.
+        if (a < b) {
+            std::rotate(tour.begin() + static_cast<std::ptrdiff_t>(a),
+                        tour.begin() + static_cast<std::ptrdiff_t>(a + 1),
+                        tour.begin() + static_cast<std::ptrdiff_t>(b + 1));
+        } else {
+            std::rotate(tour.begin() + static_cast<std::ptrdiff_t>(b),
+                        tour.begin() + static_cast<std::ptrdiff_t>(a),
+                        tour.begin() + static_cast<std::ptrdiff_t>(a + 1));
+        }
+    }
+}
+
+Route flatten_routes(const Solution& sol) {
     Route tour;
-    for (const auto& r : s.routes) tour.insert(tour.end(), r.begin(), r.end());
+    for (const auto& route : sol.routes) {
+        tour.insert(tour.end(), route.begin(), route.end());
+    }
     return tour;
-}
-struct Individual { Route tour; Solution sol; };
 }
 
 SearchResult search(const Instance& inst, const std::string& method, const SearchConfig& cfg,
                     const Observe& emit, const Stop& stop) {
-    const bool multi = method == "multistart", ls = method == "ma" || multi;
-    if (!ls && method != "ga") throw std::invalid_argument("unknown search method");
-    if (cfg.population < 2 || cfg.steps == 0 || cfg.ls_cap == 0 || cfg.neighbors == 0)
+    if (cfg.population < 2 || cfg.steps == 0 || cfg.neighbors == 0) {
         throw std::invalid_argument("search options must be positive and population >= 2");
-    std::mt19937_64 rng(cfg.seed);
-    const auto over = [&] { return stop && stop(); };
-    Route base(inst.nodes.size()-1);
-    std::iota(base.begin(), base.end(), Node{1});
-    auto random_tour = [&] {
-        auto p = base;
-        std::shuffle(p.begin(), p.end(), rng);
-        return p;
-    };
-    SearchResult result;
-    result.best.cost = std::numeric_limits<Cost>::max();
-    std::uint64_t step = 0;
-    const auto observe = [&](const Solution& s) {
-        if (s.cost < result.best.cost && !over()) {
-            if (emit) emit(step, s);
-            result.best = s;
-        }
-    };
-    const auto neighbors = (ls && !over()) ? nearest(inst, cfg.neighbors) : Neighbors{};
-    const auto improve = [&](Solution s) {
-        LocalSearch engine(inst, neighbors, std::move(s));
-        while (engine.evaluated() < cfg.ls_cap && !over()) {
-            const Cost old = engine.solution().cost;
-            if (!engine.advance()) break;
-            if (engine.solution().cost < old) observe(engine.solution());
-        }
-        result.evaluations += engine.evaluated();
-        return engine.solution();
-    };
-    if (multi) {
-        for (std::uint64_t t = 0; t < cfg.steps && !over(); ++t) {
-            step = t + 1;
-            result.steps = step;
-            auto sol = split(inst, random_tour());
-            observe(sol);
-            if (!over()) improve(std::move(sol));
-        }
-        return result;
     }
-    std::vector<Individual> pop;
-    pop.reserve(cfg.population);
-    if (over()) return result;
-    auto seed = savings(inst);
-    observe(seed);
-    pop.push_back({flatten(seed), std::move(seed)});
-    while (pop.size() < cfg.population && !over()) {
-        auto p = random_tour();
-        auto s = split(inst, p);
-        observe(s);
-        pop.push_back({std::move(p), std::move(s)});
+    if (method == "ga") {
+        return run_ga(inst, cfg, emit, stop);
     }
-    auto tournament = [&]() -> const Route& {
-        std::uniform_int_distribution<Node> draw(0, pop.size()-1);
-        const Node a = draw(rng), b = draw(rng);
-        return pop[pop[a].sol.cost <= pop[b].sol.cost ? a : b].tour;
-    };
-    std::uniform_int_distribution<Node> index(0, base.size()-1);
-    std::bernoulli_distribution mutation(0.2);
-    for (std::uint64_t t = 0; t < cfg.steps && !over(); ++t) {
-        step = t + 1;
-        result.steps = step;
-        const auto& a = tournament();
-        const auto& b = tournament();
-        const Node lo = index(rng), hi = index(rng);
-        auto p = ox(a, b, std::min(lo, hi), std::max(lo, hi));
-        if (mutation(rng)) mutate(p, rng);
-        auto s = split(inst, p);
-        observe(s);
-        if (ls && !over()) {
-            s = improve(std::move(s));
-            p = flatten(s);
-        }
-        auto worst = pop.begin();
-        for (auto it = pop.begin(); it != pop.end(); ++it)
-            if (it->sol.cost >= worst->sol.cost) worst = it;
-        // Keep insertion age as order. On equal cost discard the new child.
-        if (s.cost < worst->sol.cost) {
-            pop.erase(worst);
-            pop.push_back({std::move(p), std::move(s)});
-        }
+    if (method == "multistart") {
+        return run_multistart(inst, cfg, emit, stop);
     }
-    return result;
+    if (method == "ma") {
+        return run_ma(inst, cfg, emit, stop);
+    }
+    throw std::invalid_argument("unknown search method");
 }
-}
+
+} // namespace cvrp
