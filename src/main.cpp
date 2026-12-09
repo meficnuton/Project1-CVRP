@@ -12,6 +12,7 @@
 #include <stdexcept>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 namespace {
@@ -25,7 +26,10 @@ constexpr auto kUsage =
     "    split: --tour ID,ID,...\n"
     "    ga/multistart/ma: [--steps N] [--cpu-seconds S] [--seed N]\n"
     "      [--population N] [--neighbors N] [--ls-cap N] [--ls-prob P]\n"
-    "      [--crossover ox|pmx|cx] [--mutation swap|inversion|insertion] [--log FILE]\n"
+    "      [--ls-mode basic|extended] [--diversity none|dedup|biased]\n"
+    "      [--init-ls 0|1] [--restart-patience N]\n"
+    "      [--crossover ox|pmx|cx] [--mutation swap|inversion|insertion]\n"
+    "      [--milestones S1,S2,... --milestone-prefix PREFIX] [--log FILE]\n"
     "  cvrp validate INSTANCE FILE\n";
 
 std::ifstream open_input(const char* path) {
@@ -70,6 +74,38 @@ std::uint64_t parse_uint(std::string_view s) {
     return value;
 }
 
+double parse_positive_double(std::string_view s, const char* what) {
+    if (s.empty()) {
+        throw std::runtime_error(what);
+    }
+    std::size_t end = 0;
+    const std::string text(s);
+    const double val = std::stod(text, &end);
+    if (end != text.size() || !std::isfinite(val) || val <= 0.0) {
+        throw std::runtime_error(what);
+    }
+    return val;
+}
+
+std::vector<std::pair<std::string, double>> parse_milestones(std::string_view text) {
+    std::vector<std::pair<std::string, double>> out;
+    double prev = 0.0;
+    for (;;) {
+        const auto comma = text.find(',');
+        const auto token = text.substr(0, comma);
+        const double val = parse_positive_double(token, "invalid --milestones value");
+        if (val <= prev) {
+            throw std::runtime_error("--milestones values must be strictly increasing");
+        }
+        out.emplace_back(std::string(token), val);
+        prev = val;
+        if (comma == std::string_view::npos) {
+            return out;
+        }
+        text.remove_prefix(comma + 1);
+    }
+}
+
 bool same_path(const fs::path& a, const fs::path& b) {
     return fs::weakly_canonical(a) == fs::weakly_canonical(b) ||
            (fs::exists(a) && fs::exists(b) && fs::equivalent(a, b));
@@ -81,6 +117,8 @@ struct SolveOptions {
     const char* out_path = nullptr;
     const char* tour_arg = nullptr;
     const char* log_path = nullptr;
+    const char* milestone_prefix = nullptr;
+    std::vector<std::pair<std::string, double>> milestones;
     SearchConfig cfg;
     double cpu_budget = 0.0;
     bool stochastic = false;
@@ -113,6 +151,10 @@ SolveOptions parse_solve_options(int argc, char** argv) {
             has_search_options = true;
             if (flag == "--log") {
                 opts.log_path = val;
+            } else if (flag == "--milestones") {
+                opts.milestones = parse_milestones(val);
+            } else if (flag == "--milestone-prefix") {
+                opts.milestone_prefix = val;
             } else if (flag == "--steps") {
                 opts.cfg.steps = parse_uint(val);
             } else if (flag == "--seed") {
@@ -127,6 +169,37 @@ SolveOptions parse_solve_options(int argc, char** argv) {
                     opts.cfg.ls_prob < 0.0 || opts.cfg.ls_prob > 1.0) {
                     throw std::runtime_error("invalid --ls-prob (expected value in [0, 1])");
                 }
+            } else if (flag == "--ls-mode") {
+                const std::string_view kind(val);
+                if (kind == "basic") {
+                    opts.cfg.ls_mode = LSMode::Basic;
+                } else if (kind == "extended") {
+                    opts.cfg.ls_mode = LSMode::Extended;
+                } else {
+                    throw std::runtime_error("unknown --ls-mode (expected basic|extended)");
+                }
+            } else if (flag == "--diversity") {
+                const std::string_view kind(val);
+                if (kind == "none") {
+                    opts.cfg.diversity = DiversityMode::None;
+                } else if (kind == "dedup") {
+                    opts.cfg.diversity = DiversityMode::Dedup;
+                } else if (kind == "biased") {
+                    opts.cfg.diversity = DiversityMode::Biased;
+                } else {
+                    throw std::runtime_error("unknown --diversity (expected none|dedup|biased)");
+                }
+            } else if (flag == "--init-ls") {
+                const std::string_view kind(val);
+                if (kind == "0") {
+                    opts.cfg.init_ls = false;
+                } else if (kind == "1") {
+                    opts.cfg.init_ls = true;
+                } else {
+                    throw std::runtime_error("invalid --init-ls (expected 0|1)");
+                }
+            } else if (flag == "--restart-patience") {
+                opts.cfg.restart_patience = parse_uint(val);
             } else if (flag == "--crossover") {
                 const std::string_view kind(val);
                 if (kind == "ox") {
@@ -160,12 +233,7 @@ SolveOptions parse_solve_options(int argc, char** argv) {
                     opts.cfg.neighbors = static_cast<std::size_t>(n);
                 }
             } else if (flag == "--cpu-seconds") {
-                std::size_t end = 0;
-                const std::string text(val);
-                opts.cpu_budget = std::stod(text, &end);
-                if (end != text.size() || !std::isfinite(opts.cpu_budget) || opts.cpu_budget <= 0.0) {
-                    throw std::runtime_error("invalid CPU budget");
-                }
+                opts.cpu_budget = parse_positive_double(val, "invalid CPU budget");
             } else {
                 throw std::runtime_error("unknown option: " + std::string(flag));
             }
@@ -183,9 +251,25 @@ SolveOptions parse_solve_options(int argc, char** argv) {
     if (seen_flags.count("--ls-prob") && opts.method != "ma") {
         throw std::runtime_error("--ls-prob is only valid for --method ma");
     }
+    if (seen_flags.count("--ls-mode") && opts.method != "multistart" && opts.method != "ma") {
+        throw std::runtime_error("--ls-mode is only valid for --method multistart or ma");
+    }
+    if ((seen_flags.count("--diversity") || seen_flags.count("--init-ls") ||
+         seen_flags.count("--restart-patience")) &&
+        opts.method != "ma") {
+        throw std::runtime_error(
+            "--diversity/--init-ls/--restart-patience are only valid for --method ma");
+    }
     if ((seen_flags.count("--crossover") || seen_flags.count("--mutation")) &&
         opts.method != "ga" && opts.method != "ma") {
         throw std::runtime_error("--crossover/--mutation are only valid for --method ga or ma");
+    }
+    if (seen_flags.count("--milestones") != seen_flags.count("--milestone-prefix")) {
+        throw std::runtime_error("--milestones and --milestone-prefix must be specified together");
+    }
+    if (opts.cpu_budget > 0.0 && !opts.milestones.empty() &&
+        opts.milestones.back().second > opts.cpu_budget) {
+        throw std::runtime_error("--milestones cannot exceed --cpu-seconds");
     }
     if ((opts.method == "split") != static_cast<bool>(opts.tour_arg)) {
         throw std::runtime_error("specify --tour only and always for split");
@@ -194,6 +278,23 @@ SolveOptions parse_solve_options(int argc, char** argv) {
         (opts.log_path && (same_path(opts.log_path, opts.instance_path) ||
                            same_path(opts.log_path, opts.out_path)))) {
         throw std::runtime_error("instance, solution and log paths must be distinct");
+    }
+    if (!opts.milestones.empty()) {
+        const std::string prefix(opts.milestone_prefix);
+        const fs::path summary_path(prefix + "_milestones.csv");
+        if (same_path(summary_path, opts.instance_path) ||
+            same_path(summary_path, opts.out_path) ||
+            (opts.log_path && same_path(summary_path, opts.log_path))) {
+            throw std::runtime_error("milestone paths must be distinct from instance/out/log");
+        }
+        for (const auto& [tok, _] : opts.milestones) {
+            const fs::path sol_path(prefix + "_" + tok + "s.sol");
+            if (same_path(sol_path, opts.instance_path) ||
+                same_path(sol_path, opts.out_path) ||
+                (opts.log_path && same_path(sol_path, opts.log_path))) {
+                throw std::runtime_error("milestone paths must be distinct from instance/out/log");
+            }
+        }
     }
     return opts;
 }
@@ -228,16 +329,55 @@ void handle_solve(int argc, char** argv) {
             Cost cost;
             std::size_t routes;
         };
+        struct MilestoneSnap {
+            bool reached{false};
+            std::uint64_t step{0};
+            double cpu_seconds{0.0};
+            Solution sol;
+        };
+
         std::vector<LogEvent> events;
+        std::vector<MilestoneSnap> milestone_snaps(opts.milestones.size());
+        Solution accepted_best;
+        bool has_accepted_best = false;
+        bool expired = false;
+        std::uint64_t poll_counter = 0;
+
         const auto elapsed = [start_cpu] { return process_cpu_seconds() - start_cpu; };
 
         const auto on_improve = [&](std::uint64_t step, const Solution& best) {
+            const double t = elapsed();
+            if (opts.cpu_budget > 0.0 && t > opts.cpu_budget) {
+                expired = true;
+                return;
+            }
+            if (!has_accepted_best || best.cost < accepted_best.cost) {
+                accepted_best = best;
+                has_accepted_best = true;
+            }
             if (opts.log_path) {
-                events.push_back({step, elapsed(), best.cost, best.routes.size()});
+                events.push_back({step, t, best.cost, best.routes.size()});
+            }
+            for (std::size_t i = 0; i < opts.milestones.size(); ++i) {
+                if (t <= opts.milestones[i].second) {
+                    milestone_snaps[i] = {true, step, t, best};
+                }
             }
         };
-        const auto stop_check = [&] {
-            return opts.cpu_budget > 0.0 && elapsed() >= opts.cpu_budget;
+
+        const auto stop_check = [&]() -> bool {
+            if (opts.cpu_budget <= 0.0) {
+                return false;
+            }
+            if (expired) {
+                return true;
+            }
+            if ((poll_counter++ & 511ULL) == 0ULL) {
+                if (elapsed() >= opts.cpu_budget) {
+                    expired = true;
+                }
+            }
+            return expired;
         };
 
         SearchResult result = search(inst, std::string(opts.method), opts.cfg, on_improve, stop_check);
@@ -254,11 +394,43 @@ void handle_solve(int argc, char** argv) {
                 throw std::runtime_error("cannot write incumbent log");
             }
         }
-        if (result.best.routes.empty()) {
+        if (!has_accepted_best || accepted_best.routes.empty()) {
             throw std::runtime_error("no feasible incumbent within budget");
         }
 
-        sol = std::move(result.best);
+        if (!opts.milestones.empty()) {
+            const std::string prefix(opts.milestone_prefix);
+            std::ofstream ms_csv(prefix + "_milestones.csv");
+            ms_csv << "milestone_seconds,reached,step,cpu_seconds,cost,routes,sol_path\n"
+                   << std::fixed << std::setprecision(9);
+            for (std::size_t i = 0; i < opts.milestones.size(); ++i) {
+                const auto& [tok, _] = opts.milestones[i];
+                const auto& snap = milestone_snaps[i];
+                if (snap.reached) {
+                    const std::string sol_path = prefix + "_" + tok + "s.sol";
+                    std::ofstream ms_out(sol_path);
+                    if (!ms_out) {
+                        throw std::runtime_error("cannot open milestone output: " + sol_path);
+                    }
+                    write_solution(ms_out, snap.sol);
+                    ms_out.close();
+                    if (!ms_out) {
+                        throw std::runtime_error("failed to close milestone output");
+                    }
+                    ms_csv << tok << ",1," << snap.step << ',' << snap.cpu_seconds << ','
+                           << snap.sol.cost << ',' << snap.sol.routes.size() << ',' << sol_path
+                           << '\n';
+                } else {
+                    ms_csv << tok << ",0,,,,,\n";
+                }
+            }
+            ms_csv.close();
+            if (!ms_csv) {
+                throw std::runtime_error("cannot write milestone summary");
+            }
+        }
+
+        sol = std::move(accepted_best);
         std::cout << "cpu_seconds=" << total_cpu
                   << " steps=" << result.steps
                   << " evaluations=" << result.evaluations

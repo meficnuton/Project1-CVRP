@@ -1,0 +1,610 @@
+{
+  "savings": {
+    "1s": {
+      "small": {
+        "method": "savings",
+        "milestone": "1s",
+        "scope": "small",
+        "n_instances": 8,
+        "mean_gap_pct": 5.352326375,
+        "best_gap_pct": 5.352326375
+      },
+      "medium": {
+        "method": "savings",
+        "milestone": "1s",
+        "scope": "medium",
+        "n_instances": 8,
+        "mean_gap_pct": 6.9809807500000005,
+        "best_gap_pct": 6.9809807500000005
+      },
+      "large": {
+        "method": "savings",
+        "milestone": "1s",
+        "scope": "large",
+        "n_instances": 8,
+        "mean_gap_pct": 4.375074625,
+        "best_gap_pct": 4.375074625
+      },
+      "all": {
+        "method": "savings",
+        "milestone": "1s",
+        "scope": "all",
+        "n_instances": 24,
+        "mean_gap_pct": 5.569460583333333,
+        "best_gap_pct": 5.569460583333333
+      },
+      "proven_optimal": {
+        "method": "savings",
+        "milestone": "1s",
+        "scope": "proven_optimal",
+        "n_instances": 14,
+        "mean_gap_pct": 5.913682214285714,
+        "best_gap_pct": 5.913682214285714
+      },
+      "bks_only": {
+        "method": "savings",
+        "milestone": "1s",
+        "scope": "bks_only",
+        "n_instances": 10,
+        "mean_gap_pct": 5.0875503,
+        "best_gap_pct": 5.0875503
+      }
+    },
+    "5s": {
+      "small": {
+        "method": "savings",
+        "milestone": "5s",
+        "scope": "small",
+        "n_instances": 8,
+        "mean_gap_pct": 5.352326375,
+        "best_gap_pct": 5.352326375
+      },
+      "medium": {
+        "method": "savings",
+        "milestone": "5s",
+        "scope": "medium",
+        "n_instances": 8,
+        "mean_gap_pct": 6.9809807500000005,
+        "best_gap_pct": 6.9809807500000005
+      },
+      "large": {
+        "method": "savings",
+        "milestone": "5s",
+        "scope": "large",
+        "n_instances": 8,
+        "mean_gap_pct": 4.375074625,
+        "best_gap_pct": 4.375074625
+      },
+      "all": {
+        "method": "savings",
+        "milestone": "5s",
+        "scope": "all",
+        "n_instances": 24,
+        "mean_gap_pct": 5.569460583333333,
+        "best_gap_pct": 5.569460583333333
+      },
+      "proven_optimal": {
+        "method": "savings",
+        "milestone": "5s",
+        "scope": "proven_optimal",
+        "n_instances": 14,
+        "mean_gap_pct": 5.913682214285714,
+        "best_gap_pct": 5.913682214285714
+      },
+      "bks_only": {
+        "method": "savings",
+        "milestone": "5s",
+        "scope": "bks_only",
+        "n_instances": 10,
+        "mean_gap_pct": 5.0875503,
+        "best_gap_pct": 5.0875503
+      }
+    },
+    "20s": {
+      "small": {
+        "method": "savings",
+        "milestone": "20s",
+        "scope": "small",
+        "n_instances": 8,
+        "mean_gap_pct": 5.352326375,
+        "best_gap_pct": 5.352326375
+      },
+      "medium": {
+        "method": "savings",
+        "milestone": "20s",
+        "scope": "medium",
+        "n_instances": 8,
+        "mean_gap_pct": 6.9809807500000005,
+        "best_gap_pct": 6.9809807500000005
+      },
+      "large": {
+        "method": "savings",
+        "milestone": "20s",
+        "scope": "large",
+        "n_instances": 8,
+        "mean_gap_pct": 4.375074625,
+        "best_gap_pct": 4.375074625
+      },
+      "all": {
+        "method": "savings",
+        "milestone": "20s",
+        "scope": "all",
+        "n_instances": 24,
+        "mean_gap_pct": 5.569460583333333,
+        "best_gap_pct": 5.569460583333333
+      },
+      "proven_optimal": {
+        "method": "savings",
+        "milestone": "20s",
+        "scope": "proven_optimal",
+        "n_instances": 14,
+        "mean_gap_pct": 5.913682214285714,
+        "best_gap_pct": 5.913682214285714
+      },
+      "bks_only": {
+        "method": "savings",
+        "milestone": "20s",
+        "scope": "bks_only",
+        "n_instances": 10,
+        "mean_gap_pct": 5.0875503,
+        "best_gap_pct": 5.0875503
+      }
+    }
+  },
+  "ga": {
+    "1s": {
+      "small": {
+        "method": "ga",
+        "milestone": "1s",
+        "scope": "small",
+        "n_instances": 8,
+        "mean_gap_pct": 4.773017975,
+        "best_gap_pct": 4.6046665
+      },
+      "medium": {
+        "method": "ga",
+        "milestone": "1s",
+        "scope": "medium",
+        "n_instances": 8,
+        "mean_gap_pct": 6.9305163,
+        "best_gap_pct": 6.8883785
+      },
+      "large": {
+        "method": "ga",
+        "milestone": "1s",
+        "scope": "large",
+        "n_instances": 8,
+        "mean_gap_pct": 4.36842385,
+        "best_gap_pct": 4.355548125
+      },
+      "all": {
+        "method": "ga",
+        "milestone": "1s",
+        "scope": "all",
+        "n_instances": 24,
+        "mean_gap_pct": 5.357319375,
+        "best_gap_pct": 5.282864375
+      },
+      "proven_optimal": {
+        "method": "ga",
+        "milestone": "1s",
+        "scope": "proven_optimal",
+        "n_instances": 14,
+        "mean_gap_pct": 5.560951671428572,
+        "best_gap_pct": 5.443559928571428
+      },
+      "bks_only": {
+        "method": "ga",
+        "milestone": "1s",
+        "scope": "bks_only",
+        "n_instances": 10,
+        "mean_gap_pct": 5.07223416,
+        "best_gap_pct": 5.0578906
+      }
+    },
+    "5s": {
+      "small": {
+        "method": "ga",
+        "milestone": "5s",
+        "scope": "small",
+        "n_instances": 8,
+        "mean_gap_pct": 4.62493785,
+        "best_gap_pct": 4.509931625
+      },
+      "medium": {
+        "method": "ga",
+        "milestone": "5s",
+        "scope": "medium",
+        "n_instances": 8,
+        "mean_gap_pct": 6.79994935,
+        "best_gap_pct": 6.683818625
+      },
+      "large": {
+        "method": "ga",
+        "milestone": "5s",
+        "scope": "large",
+        "n_instances": 8,
+        "mean_gap_pct": 4.3405373,
+        "best_gap_pct": 4.315316
+      },
+      "all": {
+        "method": "ga",
+        "milestone": "5s",
+        "scope": "all",
+        "n_instances": 24,
+        "mean_gap_pct": 5.2551415,
+        "best_gap_pct": 5.16968875
+      },
+      "proven_optimal": {
+        "method": "ga",
+        "milestone": "5s",
+        "scope": "proven_optimal",
+        "n_instances": 14,
+        "mean_gap_pct": 5.4178338,
+        "best_gap_pct": 5.2993135
+      },
+      "bks_only": {
+        "method": "ga",
+        "milestone": "5s",
+        "scope": "bks_only",
+        "n_instances": 10,
+        "mean_gap_pct": 5.02737228,
+        "best_gap_pct": 4.9882141
+      }
+    },
+    "20s": {
+      "small": {
+        "method": "ga",
+        "milestone": "20s",
+        "scope": "small",
+        "n_instances": 8,
+        "mean_gap_pct": 4.588424775,
+        "best_gap_pct": 4.4986115
+      },
+      "medium": {
+        "method": "ga",
+        "milestone": "20s",
+        "scope": "medium",
+        "n_instances": 8,
+        "mean_gap_pct": 6.579645525,
+        "best_gap_pct": 6.4893716249999995
+      },
+      "large": {
+        "method": "ga",
+        "milestone": "20s",
+        "scope": "large",
+        "n_instances": 8,
+        "mean_gap_pct": 4.267472625,
+        "best_gap_pct": 4.23445625
+      },
+      "all": {
+        "method": "ga",
+        "milestone": "20s",
+        "scope": "all",
+        "n_instances": 24,
+        "mean_gap_pct": 5.145180975,
+        "best_gap_pct": 5.074146458333333
+      },
+      "proven_optimal": {
+        "method": "ga",
+        "milestone": "20s",
+        "scope": "proven_optimal",
+        "n_instances": 14,
+        "mean_gap_pct": 5.281991857142858,
+        "best_gap_pct": 5.182804642857143
+      },
+      "bks_only": {
+        "method": "ga",
+        "milestone": "20s",
+        "scope": "bks_only",
+        "n_instances": 10,
+        "mean_gap_pct": 4.95364574,
+        "best_gap_pct": 4.922025
+      }
+    }
+  },
+  "multistart": {
+    "1s": {
+      "small": {
+        "method": "multistart",
+        "milestone": "1s",
+        "scope": "small",
+        "n_instances": 8,
+        "mean_gap_pct": 3.0528488,
+        "best_gap_pct": 2.6360495
+      },
+      "medium": {
+        "method": "multistart",
+        "milestone": "1s",
+        "scope": "medium",
+        "n_instances": 8,
+        "mean_gap_pct": 4.740913375,
+        "best_gap_pct": 4.208768875
+      },
+      "large": {
+        "method": "multistart",
+        "milestone": "1s",
+        "scope": "large",
+        "n_instances": 8,
+        "mean_gap_pct": 4.956919325,
+        "best_gap_pct": 4.74744525
+      },
+      "all": {
+        "method": "multistart",
+        "milestone": "1s",
+        "scope": "all",
+        "n_instances": 24,
+        "mean_gap_pct": 4.250227166666667,
+        "best_gap_pct": 3.864087875
+      },
+      "proven_optimal": {
+        "method": "multistart",
+        "milestone": "1s",
+        "scope": "proven_optimal",
+        "n_instances": 14,
+        "mean_gap_pct": 3.496259842857143,
+        "best_gap_pct": 3.0274105000000002
+      },
+      "bks_only": {
+        "method": "multistart",
+        "milestone": "1s",
+        "scope": "bks_only",
+        "n_instances": 10,
+        "mean_gap_pct": 5.30578142,
+        "best_gap_pct": 5.0354361999999995
+      }
+    },
+    "5s": {
+      "small": {
+        "method": "multistart",
+        "milestone": "5s",
+        "scope": "small",
+        "n_instances": 8,
+        "mean_gap_pct": 2.696376075,
+        "best_gap_pct": 2.414644375
+      },
+      "medium": {
+        "method": "multistart",
+        "milestone": "5s",
+        "scope": "medium",
+        "n_instances": 8,
+        "mean_gap_pct": 4.483998575,
+        "best_gap_pct": 4.144043875
+      },
+      "large": {
+        "method": "multistart",
+        "milestone": "5s",
+        "scope": "large",
+        "n_instances": 8,
+        "mean_gap_pct": 4.709310175,
+        "best_gap_pct": 4.507432
+      },
+      "all": {
+        "method": "multistart",
+        "milestone": "5s",
+        "scope": "all",
+        "n_instances": 24,
+        "mean_gap_pct": 3.963228275,
+        "best_gap_pct": 3.68870675
+      },
+      "proven_optimal": {
+        "method": "multistart",
+        "milestone": "5s",
+        "scope": "proven_optimal",
+        "n_instances": 14,
+        "mean_gap_pct": 3.200290257142857,
+        "best_gap_pct": 2.8828425
+      },
+      "bks_only": {
+        "method": "multistart",
+        "milestone": "5s",
+        "scope": "bks_only",
+        "n_instances": 10,
+        "mean_gap_pct": 5.0313415,
+        "best_gap_pct": 4.8169167
+      }
+    },
+    "20s": {
+      "small": {
+        "method": "multistart",
+        "milestone": "20s",
+        "scope": "small",
+        "n_instances": 8,
+        "mean_gap_pct": 2.457074325,
+        "best_gap_pct": 2.113312
+      },
+      "medium": {
+        "method": "multistart",
+        "milestone": "20s",
+        "scope": "medium",
+        "n_instances": 8,
+        "mean_gap_pct": 4.168965325,
+        "best_gap_pct": 3.8536275
+      },
+      "large": {
+        "method": "multistart",
+        "milestone": "20s",
+        "scope": "large",
+        "n_instances": 8,
+        "mean_gap_pct": 4.506316525,
+        "best_gap_pct": 4.350791125
+      },
+      "all": {
+        "method": "multistart",
+        "milestone": "20s",
+        "scope": "all",
+        "n_instances": 24,
+        "mean_gap_pct": 3.7107853916666667,
+        "best_gap_pct": 3.439243541666667
+      },
+      "proven_optimal": {
+        "method": "multistart",
+        "milestone": "20s",
+        "scope": "proven_optimal",
+        "n_instances": 14,
+        "mean_gap_pct": 2.9490833857142857,
+        "best_gap_pct": 2.622671642857143
+      },
+      "bks_only": {
+        "method": "multistart",
+        "milestone": "20s",
+        "scope": "bks_only",
+        "n_instances": 10,
+        "mean_gap_pct": 4.7771682,
+        "best_gap_pct": 4.5824442
+      }
+    }
+  },
+  "ma_w11": {
+    "1s": {
+      "small": {
+        "method": "ma_w11",
+        "milestone": "1s",
+        "scope": "small",
+        "n_instances": 8,
+        "mean_gap_pct": 1.372047625,
+        "best_gap_pct": 0.881986
+      },
+      "medium": {
+        "method": "ma_w11",
+        "milestone": "1s",
+        "scope": "medium",
+        "n_instances": 8,
+        "mean_gap_pct": 3.004189325,
+        "best_gap_pct": 2.42901625
+      },
+      "large": {
+        "method": "ma_w11",
+        "milestone": "1s",
+        "scope": "large",
+        "n_instances": 8,
+        "mean_gap_pct": 3.410450725,
+        "best_gap_pct": 3.105836
+      },
+      "all": {
+        "method": "ma_w11",
+        "milestone": "1s",
+        "scope": "all",
+        "n_instances": 24,
+        "mean_gap_pct": 2.5955625583333335,
+        "best_gap_pct": 2.1389460833333334
+      },
+      "proven_optimal": {
+        "method": "ma_w11",
+        "milestone": "1s",
+        "scope": "proven_optimal",
+        "n_instances": 14,
+        "mean_gap_pct": 1.9236361,
+        "best_gap_pct": 1.4177073571428571
+      },
+      "bks_only": {
+        "method": "ma_w11",
+        "milestone": "1s",
+        "scope": "bks_only",
+        "n_instances": 10,
+        "mean_gap_pct": 3.5362596,
+        "best_gap_pct": 3.1486803
+      }
+    },
+    "5s": {
+      "small": {
+        "method": "ma_w11",
+        "milestone": "5s",
+        "scope": "small",
+        "n_instances": 8,
+        "mean_gap_pct": 0.99514285,
+        "best_gap_pct": 0.506668
+      },
+      "medium": {
+        "method": "ma_w11",
+        "milestone": "5s",
+        "scope": "medium",
+        "n_instances": 8,
+        "mean_gap_pct": 2.127741,
+        "best_gap_pct": 1.5836394999999999
+      },
+      "large": {
+        "method": "ma_w11",
+        "milestone": "5s",
+        "scope": "large",
+        "n_instances": 8,
+        "mean_gap_pct": 2.5118792,
+        "best_gap_pct": 2.292035375
+      },
+      "all": {
+        "method": "ma_w11",
+        "milestone": "5s",
+        "scope": "all",
+        "n_instances": 24,
+        "mean_gap_pct": 1.87825435,
+        "best_gap_pct": 1.4607809583333333
+      },
+      "proven_optimal": {
+        "method": "ma_w11",
+        "milestone": "5s",
+        "scope": "proven_optimal",
+        "n_instances": 14,
+        "mean_gap_pct": 1.3666125571428571,
+        "best_gap_pct": 0.8486842857142858
+      },
+      "bks_only": {
+        "method": "ma_w11",
+        "milestone": "5s",
+        "scope": "bks_only",
+        "n_instances": 10,
+        "mean_gap_pct": 2.59455286,
+        "best_gap_pct": 2.3177163
+      }
+    },
+    "20s": {
+      "small": {
+        "method": "ma_w11",
+        "milestone": "20s",
+        "scope": "small",
+        "n_instances": 8,
+        "mean_gap_pct": 0.762876475,
+        "best_gap_pct": 0.417593375
+      },
+      "medium": {
+        "method": "ma_w11",
+        "milestone": "20s",
+        "scope": "medium",
+        "n_instances": 8,
+        "mean_gap_pct": 1.603363225,
+        "best_gap_pct": 1.264036875
+      },
+      "large": {
+        "method": "ma_w11",
+        "milestone": "20s",
+        "scope": "large",
+        "n_instances": 8,
+        "mean_gap_pct": 1.9624565,
+        "best_gap_pct": 1.76746125
+      },
+      "all": {
+        "method": "ma_w11",
+        "milestone": "20s",
+        "scope": "all",
+        "n_instances": 24,
+        "mean_gap_pct": 1.4428987333333334,
+        "best_gap_pct": 1.1496971666666667
+      },
+      "proven_optimal": {
+        "method": "ma_w11",
+        "milestone": "20s",
+        "scope": "proven_optimal",
+        "n_instances": 14,
+        "mean_gap_pct": 1.0067055142857142,
+        "best_gap_pct": 0.6713892142857143
+      },
+      "bks_only": {
+        "method": "ma_w11",
+        "milestone": "20s",
+        "scope": "bks_only",
+        "n_instances": 10,
+        "mean_gap_pct": 2.05356924,
+        "best_gap_pct": 1.8193283
+      }
+    }
+  }
+}

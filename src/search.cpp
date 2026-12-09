@@ -176,6 +176,45 @@ Route flatten_routes(const Solution& sol) {
     return tour;
 }
 
+double broken_pairs_distance(const Solution& a, const Solution& b, Node num_customers) {
+    if (num_customers == 0) {
+        return 0.0;
+    }
+    std::vector<Node> pred_a(num_customers + 1, 0);
+    std::vector<Node> succ_a(num_customers + 1, 0);
+    std::vector<Node> pred_b(num_customers + 1, 0);
+    std::vector<Node> succ_b(num_customers + 1, 0);
+
+    const auto fill_adj = [](const Solution& sol, std::vector<Node>& pred,
+                             std::vector<Node>& succ) {
+        for (const auto& route : sol.routes) {
+            for (std::size_t p = 0; p < route.size(); ++p) {
+                const Node v = route[p];
+                pred[v] = (p > 0) ? route[p - 1] : Node{0};
+                succ[v] = (p + 1 < route.size()) ? route[p + 1] : Node{0};
+            }
+        }
+    };
+    fill_adj(a, pred_a, succ_a);
+    fill_adj(b, pred_b, succ_b);
+
+    std::size_t broken = 0;
+    for (Node v = 1; v <= num_customers; ++v) {
+        const Node pa = pred_a[v];
+        const Node sa = succ_a[v];
+        const Node pb = pred_b[v];
+        const Node sb = succ_b[v];
+        int matches = 0;
+        if ((pa == pb && sa == sb) || (pa == sb && sa == pb)) {
+            matches = 2;
+        } else if (pa == pb || pa == sb || sa == pb || sa == sb) {
+            matches = 1;
+        }
+        broken += static_cast<std::size_t>(2 - matches);
+    }
+    return static_cast<double>(broken) / static_cast<double>(2 * num_customers);
+}
+
 SearchResult search(const Instance& inst, const std::string& method, const SearchConfig& cfg,
                     const Observe& emit, const Stop& stop) {
     if (cfg.population < 2 || cfg.steps == 0 || cfg.neighbors == 0) {

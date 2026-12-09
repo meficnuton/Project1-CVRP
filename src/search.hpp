@@ -2,6 +2,7 @@
 
 #include "cvrp.hpp"
 
+#include <cstdint>
 #include <functional>
 #include <random>
 #include <string>
@@ -15,19 +16,25 @@ using Stop = std::function<bool()>;
 
 Neighbors nearest(const Instance& inst, std::size_t k);
 
-// Resumable first-improvement local search (Relocate -> Swap -> 2-opt).
+enum class LSMode { Basic, Extended };
+enum class DiversityMode { None, Dedup, Biased };
+
+// Resumable first-improvement local search with per-route modification timestamps
+// and rotating customer cursor (0 false-skip).
 // Each advance() call evaluates at most one candidate move.
 class LocalSearch {
 public:
-    LocalSearch(const Instance& inst, const Neighbors& neighbors, Solution initial);
+    LocalSearch(const Instance& inst, const Neighbors& neighbors, Solution initial,
+                LSMode mode = LSMode::Basic);
 
     bool advance();
+    void run(std::uint64_t eval_cap, const Stop& stop,
+             const std::function<void(const Solution&)>& on_improve = {});
     bool exhausted() const { return done_; }
     std::uint64_t evaluated() const { return evaluated_; }
     const Solution& solution() const { return sol_; }
 
 private:
-    enum class Phase { Relocate = 0, Swap = 1, TwoOpt = 2, Done = 3 };
     struct Location {
         Node route;
         Node pos;
@@ -36,21 +43,41 @@ private:
     const Instance& inst_;
     const Neighbors& neighbors_;
     Solution sol_;
+    LSMode mode_;
     std::vector<Cost> loads_;
+    std::vector<std::vector<Cost>> prefix_loads_;
     std::vector<Location> location_;
+    std::vector<std::uint64_t> route_mod_;
+    std::vector<std::uint64_t> cust_tested_;
 
+    std::uint64_t move_clock_{1};
+    std::uint64_t customer_scan_start_{1};
+    Node stale_customers_{0};
     Node customer_{1};
     Node neighbor_idx_{0};
-    Phase phase_{Phase::Relocate};
-    bool insert_after_{false};
+    int sub_step_{0};
     std::uint64_t evaluated_{0};
     bool done_{false};
 
-    void refresh();
+    void init_state();
+    void rebuild_route(Node r);
+    void remove_empty_route(Node r);
     void seek();
-    Cost try_relocate(Node a, Node b);
-    Cost try_swap(Node a, Node b);
-    Cost try_two_opt(Node a, Node b);
+    bool is_substep_applicable(Node a, Node b, int sub_step) const;
+    Cost eval_and_apply_substep(Node a, Node b, int sub_step);
+
+    Cost try_inter_relocate(Node a, Node b, bool after);
+    Cost try_inter_swap(Node a, Node b);
+    Cost try_two_opt_star_cut(Node a, Node b, bool reverse_join);
+    Cost try_two_opt_star_head_head(Node a, Node b);
+    Cost try_two_opt_star_tail_head(Node first, Node second);
+    Cost try_two_opt_star_depot_cut(Node depot_head_cust, Node cut_cust, bool reverse_join);
+    Cost try_inter_or_opt2(Node a, Node b, bool after, bool reverse_seg);
+
+    Cost try_intra_two_opt(Node a, Node b);
+    Cost try_intra_relocate(Node a, Node b, bool after);
+    Cost try_intra_swap(Node a, Node b);
+    Cost try_intra_or_opt2(Node a, Node b, bool after, bool reverse_seg);
 };
 
 enum class Crossover { OX, PMX, CX };
@@ -64,6 +91,7 @@ Route crossover_tours(const Route& parent_a, const Route& parent_b,
 
 void mutate(Route& tour, std::mt19937_64& rng, Mutation kind = Mutation::Swap);
 Route flatten_routes(const Solution& sol);
+double broken_pairs_distance(const Solution& a, const Solution& b, Node num_customers);
 
 struct SearchConfig {
     std::uint64_t seed{1};
@@ -74,6 +102,10 @@ struct SearchConfig {
     std::size_t neighbors{20};
     Crossover crossover{Crossover::OX};
     Mutation mutation{Mutation::Swap};
+    LSMode ls_mode{LSMode::Basic};
+    DiversityMode diversity{DiversityMode::None};
+    bool init_ls{false};
+    std::uint64_t restart_patience{0}; // 0 = disabled
 };
 
 struct SearchResult {

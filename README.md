@@ -11,10 +11,10 @@ Nghiên cứu, thiết kế và đánh giá các thuật toán giải bài toán
 ## Cấu trúc hiện tại
 
 - `report/`: báo cáo của dự án theo tuần.
-- Trong `report/week*`, chỉ các file `.pdf` được đưa vào Git; các file nguồn và file tạm được bỏ qua bằng `.gitignore`.
+- Trong `report/week*`, chỉ file `main.pdf` được đưa vào Git; các file nguồn, hình vẽ và file tạm được bỏ qua bằng `.gitignore`.
 - `docs/project-i/`: đặc tả, giao thức, kiến trúc (`architecture.md`) và bàn giao theo từng phiếu.
 - `src/`, `tests/`: solver C++17 (tách riêng `ga.cpp`, `multistart.cpp`, `ma.cpp`, `local_search.cpp`) và kiểm thử CLI bằng Python 3.10+.
-- `scripts/`, `data/cvrplib-x/`: script tải & xác thực trọn bộ 100 instance CVRPLib Set X cùng `manifest.csv` (SHA-256, BKS).
+- `scripts/`, `data/cvrplib-x/`, `results/`: script tải & xác thực trọn bộ 100 instance CVRPLib Set X cùng `manifest.csv` (SHA-256, BKS), bộ script chạy pilot/test benchmark & phân tích thống kê (`run_week11_pilot.py`, `run_week11_test.py`, `analyze_week11.py`) và các file tổng hợp kết quả CSV/JSON trong `results/week11/`.
 
 ## Tải và xác thực bộ dữ liệu CVRPLib Set X
 
@@ -51,4 +51,14 @@ for method in ga multistart ma; do
 done
 ```
 
-`--steps` là số con hoặc số lần khởi tạo lại, không phải số move; `--ls-cap` là trần candidate trên một nghiệm (`0` để chạy đến tối ưu cục bộ trên danh sách láng giềng); `--ls-prob` (chỉ dùng cho `ma`, mặc định `1.0`) là xác suất áp dụng Local Search lên mỗi cá thể con. Với `ga` và `ma`, có thể chọn phép lai ghép `--crossover ox|pmx|cx` (mặc định `ox`) và đột biến `--mutation swap|inversion|insertion` (mặc định `swap`). Dùng `--cpu-seconds` khi đo theo CPU thay vì so theo số bước. Seed và số bước cố định tái lập trên cùng bản build; cột timestamp vẫn có thể khác.
+`--steps` là số con hoặc số lần khởi tạo lại, không phải số move; `--ls-cap` là trần candidate trên một nghiệm (`0` để chạy đến tối ưu cục bộ trên danh sách láng giềng); `--ls-prob` (chỉ dùng cho `ma`, mặc định `1.0`) là xác suất áp dụng Local Search lên mỗi cá thể con. Với `multistart` và `ma`, có thể chọn chế độ láng giềng `--ls-mode basic|extended` (mặc định `basic`; `extended` bổ sung 2-opt*, Or-opt-2 và các phép di chuyển nội tuyến). Với `ga` và `ma`, có thể chọn phép lai ghép `--crossover ox|pmx|cx` (mặc định `ox`) và đột biến `--mutation swap|inversion|insertion` (mặc định `swap`). Riêng `ma` hỗ trợ quản lý đa dạng quần thể `--diversity none|dedup|biased`, tối ưu cục bộ quần thể khởi tạo `--init-ls 0|1` và khởi động lại khi trì trệ `--restart-patience N`. Dùng `--cpu-seconds` (kèm tùy chọn `--milestones S1,S2,... --milestone-prefix PREFIX` để chụp nghiệm tại các mốc thời gian) khi đo theo CPU thay vì so theo số bước. Seed và số bước cố định tái lập trên cùng bản build; cột timestamp vẫn có thể khác.
+
+### Chạy thực nghiệm và phân tích (tuần 11)
+
+```sh
+python scripts/run_week11_pilot.py
+python scripts/run_week11_test.py
+python scripts/analyze_week11.py
+```
+
+Các file `.sol` và log `.csv` thô trong `results/` được bỏ qua trong `.gitignore`; các file cấu hình khóa và tổng hợp số liệu (`.csv`/`.json`) trong `results/week11/` được giữ lại để đối chiếu báo cáo.
