@@ -47,16 +47,8 @@ SearchResult run_multistart(const Instance& inst, const SearchConfig& cfg,
         observe(sol);
 
         if (!is_over()) {
-            LocalSearch ls(inst, neighbors, std::move(sol));
-            while ((cfg.ls_cap == 0 || ls.evaluated() < cfg.ls_cap) && !is_over()) {
-                const Cost prev_cost = ls.solution().cost;
-                if (!ls.advance()) {
-                    break;
-                }
-                if (ls.solution().cost < prev_cost) {
-                    observe(ls.solution());
-                }
-            }
+            LocalSearch ls(inst, neighbors, std::move(sol), cfg.ls_mode);
+            ls.run(cfg.ls_cap, stop, [&](const Solution& improved) { observe(improved); });
             result.evaluations += ls.evaluated();
             ++result.ls_runs;
         }
