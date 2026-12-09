@@ -1,0 +1,266 @@
+{
+  "created_utc": "2026-12-09T04:22:07Z",
+  "git_commit": "4b66886d45e2644f1f11991b5dd4991f8e6d9021",
+  "compiler": "g++ (MinGW-W64 x86_64-ucrt-posix-seh, built by Brecht Sanders, r3) 14.2.0",
+  "platform": "Windows-11-10.0.26200-SP0",
+  "processor": "Intel64 Family 6 Model 191 Stepping 2, GenuineIntel",
+  "cpu_count": 24,
+  "seeds": [
+    1,
+    2,
+    3,
+    4,
+    5
+  ],
+  "cpu_budget_seconds": 20.0,
+  "milestones": [
+    "1",
+    "5",
+    "20"
+  ],
+  "locked_config": {
+    "selected_name": "MA-w11",
+    "pilot_candidate": "v5_none_p0.5",
+    "git_commit": "4b66886d45e2644f1f11991b5dd4991f8e6d9021",
+    "cli_args": [
+      "--method",
+      "ma",
+      "--ls-prob",
+      "0.5",
+      "--ls-cap",
+      "0",
+      "--ls-mode",
+      "extended",
+      "--diversity",
+      "none",
+      "--init-ls",
+      "0",
+      "--restart-patience",
+      "0",
+      "--crossover",
+      "ox",
+      "--mutation",
+      "swap",
+      "--population",
+      "24",
+      "--neighbors",
+      "20"
+    ],
+    "pilot_5s_summary": {
+      "mean_gap_pct": 2.002334108174961,
+      "best_gap_pct": 1.7339888671031687,
+      "per_instance_mean_gap": {
+        "X-n125-k30": 1.6928644736131366,
+        "X-n237-k14": 0.7373714961911101,
+        "X-n376-k94": 0.13052337979730966,
+        "X-n548-k50": 1.3310265282583622,
+        "X-n670-k130": 5.775770166470765,
+        "X-n876-k59": 2.3464486047190807
+      },
+      "mean_steps": 9245.2,
+      "mean_evaluations": 282709441.43333334,
+      "mean_ls_runs": 4614.1,
+      "milestone_mean_gaps": {
+        "1": 2.8029122328737093,
+        "2": 2.398294751986105,
+        "5": 2.002334108174961
+      }
+    },
+    "rationale": "Lowest mean gap across all pilot verification milestones: 1s=2.803%, 2s=2.398%, 5s=2.002% (best=1.734%). Batched clock + fast rotating timestamp LS + extended neighborhoods (2-opt*, Or-opt(2), intra Relocate/Swap) with p_LS=0.5 maximizes effective LS throughput (4614 LS runs in 5s) while preserving natural diversity via OX + Swap mutation + unpolished 50% offspring."
+  },
+  "reference_bks_validated": 24,
+  "references": [
+    {
+      "instance": "X-n101-k25",
+      "vrp_sha256": "38ba943084fc5ef2e7e681bfad2c926ec93c5870dbe2d180cc02b08f748113cb",
+      "sol_sha256": "fe64a62947aa1c8379bb5a119ccdb774bb963ec50d13e5e00bee878d067e4f1c",
+      "bks_cost": 27591,
+      "bks_routes": 26,
+      "validated": true
+    },
+    {
+      "instance": "X-n120-k6",
+      "vrp_sha256": "45740da12dbaa8706aa5346662e2a794b1b925420bd0bada29c3b8099689d481",
+      "sol_sha256": "0c449303b1964098664a443a6dbff7270c6607f4f6fa58d63c18d32c56656f61",
+      "bks_cost": 13332,
+      "bks_routes": 6,
+      "validated": true
+    },
+    {
+      "instance": "X-n148-k46",
+      "vrp_sha256": "024dff24b80c0df41eb82c31e7732a5dfb9d72c130d3ad76a123ed404945673f",
+      "sol_sha256": "384538b03d46b2ca876f30f4804438673dcb491afb0d7b4613274c9f6aab7d48",
+      "bks_cost": 43448,
+      "bks_routes": 47,
+      "validated": true
+    },
+    {
+      "instance": "X-n181-k23",
+      "vrp_sha256": "e9d9348209ebd58fe1d7c97724f3d45f64319dd9e1a6b50b0b8fdfee16cc0c16",
+      "sol_sha256": "8d3be163e50854af0673bb96cc8ec41bab437dc9c3f597a6e6825e2f59e83edf",
+      "bks_cost": 25569,
+      "bks_routes": 23,
+      "validated": true
+    },
+    {
+      "instance": "X-n209-k16",
+      "vrp_sha256": "56cc5baa783e30efe91cb22af399e16564b5433de6cd15dbb87289a72d0d024b",
+      "sol_sha256": "e7ee80d44fa268b7db60399526a66a1b8b6868ace256276dbf358bee672fd91d",
+      "bks_cost": 30656,
+      "bks_routes": 16,
+      "validated": true
+    },
+    {
+      "instance": "X-n242-k48",
+      "vrp_sha256": "905c49fc4d14d4aa93a1a76e304c426d5e73fc7f29c35b583827e4c95b1fc3bc",
+      "sol_sha256": "ed101c7cc6bbf2ed316020acc44b6fe7f5f75beef78ac5771eff6a8325a78433",
+      "bks_cost": 82751,
+      "bks_routes": 48,
+      "validated": true
+    },
+    {
+      "instance": "X-n275-k28",
+      "vrp_sha256": "0df1b5614b3e09bca7f9839069160116a806c8cb9fa1631f834cad861a6e0fae",
+      "sol_sha256": "9c6493deb849985ed643dff44eac0272c3555d8159c164fcb5b1dedd666bedd7",
+      "bks_cost": 21245,
+      "bks_routes": 28,
+      "validated": true
+    },
+    {
+      "instance": "X-n298-k31",
+      "vrp_sha256": "265dc1161296eef96fae425ee12f794d36eba05d92f0ab2ed8f9c0ac5dd404a8",
+      "sol_sha256": "66251e57304c4bcd7e3f9ca639feb230180cca7d105f3ae9d1166e9306cdf578",
+      "bks_cost": 34231,
+      "bks_routes": 31,
+      "validated": true
+    },
+    {
+      "instance": "X-n303-k21",
+      "vrp_sha256": "8b31998ba5500255b3b2b81bacbe1e5467209439ca8efae9ba099e1190724dfe",
+      "sol_sha256": "16d9b34b3d4d4047034160972b004ecb8e63daa3ba2d7b9207303386598a85e9",
+      "bks_cost": 21736,
+      "bks_routes": 21,
+      "validated": true
+    },
+    {
+      "instance": "X-n331-k15",
+      "vrp_sha256": "dc97b402717be0e8f3d0075c2b2b77b0046137d403b354abcb7f0c97c266e54f",
+      "sol_sha256": "0eab6818fed3a7a8a3e185ca536f249334031796387b921c05f041a7294945fb",
+      "bks_cost": 31102,
+      "bks_routes": 15,
+      "validated": true
+    },
+    {
+      "instance": "X-n367-k17",
+      "vrp_sha256": "65294617ba5b836b510c2a7e5b8471db43d552513e0b6632491271ce7aa7b02c",
+      "sol_sha256": "d9aad84b52f0f478c35f07352f5a5b2f76bed3079e848e101d30b410c366cd10",
+      "bks_cost": 22814,
+      "bks_routes": 17,
+      "validated": true
+    },
+    {
+      "instance": "X-n401-k29",
+      "vrp_sha256": "11ba49745cc7080cd8d67a6c508ba9447f059709b347f1eb81fcd41fbefc55a0",
+      "sol_sha256": "5ff7c4521e79aa7cdbcaa16983ad0d4fc087ce7756db000edd715eeb8a8077a8",
+      "bks_cost": 66154,
+      "bks_routes": 29,
+      "validated": true
+    },
+    {
+      "instance": "X-n439-k37",
+      "vrp_sha256": "c317bb3eef0fda6b7074f5872a725d4cf0bf881c941093258e3ee30fdcb7e40c",
+      "sol_sha256": "277738580f74aa225055b055dd16af0081b28f62afaaa0f3e05d52e7356f4489",
+      "bks_cost": 36391,
+      "bks_routes": 37,
+      "validated": true
+    },
+    {
+      "instance": "X-n480-k70",
+      "vrp_sha256": "4585ac3d135d19aa1f5f1c9e32f4241da80df04e096635afa170171e18624734",
+      "sol_sha256": "2cebb201b4816991af82ae911c9a5fbf0cbc41633e150ceaf88071704abacd3d",
+      "bks_cost": 89449,
+      "bks_routes": 70,
+      "validated": true
+    },
+    {
+      "instance": "X-n524-k153",
+      "vrp_sha256": "c7ac96fa3b801f9751ac5a8ffd2cbd6e098d82142d5d7005aaa2b01a8cf001b5",
+      "sol_sha256": "7ae30329b0cfde099a22b91297152bc1057b00cf1371a9188fbee52af707b6ab",
+      "bks_cost": 154593,
+      "bks_routes": 155,
+      "validated": true
+    },
+    {
+      "instance": "X-n599-k92",
+      "vrp_sha256": "586dcc98e0274d490e89d5473eb87b67d7de8c0c33a48aba1f5ceeeb4bf39834",
+      "sol_sha256": "c4e1f1c979347116d7a2b279df9dcebc259c096c1f677ea4f72177fed342a0c6",
+      "bks_cost": 108451,
+      "bks_routes": 93,
+      "validated": true
+    },
+    {
+      "instance": "X-n613-k62",
+      "vrp_sha256": "4401de98b4a1fb0ea32f30cc9abba6cc6426df6b95d597c4695f0e1e040c6cf8",
+      "sol_sha256": "e5559f5a53d7c95914b3029d2e95363c97d1a04755d1a43b20b11c5f4e618aa7",
+      "bks_cost": 59535,
+      "bks_routes": 62,
+      "validated": true
+    },
+    {
+      "instance": "X-n655-k131",
+      "vrp_sha256": "25a6970b0f43fccb94ce2735c78e4951d0b9b0b6924d8fb8f31b5d2e62721fb4",
+      "sol_sha256": "f97dd2ed420b87316d5927cf80ddd9ebb8e39015100a0ec026ce6407d65eb9a0",
+      "bks_cost": 106780,
+      "bks_routes": 131,
+      "validated": true
+    },
+    {
+      "instance": "X-n701-k44",
+      "vrp_sha256": "3ee7f05bb239d893db8f6b5959ad151f2ef400881e63847fbdddd5b2ff3a7742",
+      "sol_sha256": "36195395fae806393ce6146ba9a9d31b267039d353eb3e5e7b453f04e221c511",
+      "bks_cost": 81899,
+      "bks_routes": 44,
+      "validated": true
+    },
+    {
+      "instance": "X-n749-k98",
+      "vrp_sha256": "68d2539f434b9ca48c4938f060f6401d040fe91c0a55015b1200374f668fc622",
+      "sol_sha256": "4f60281a4a74610dfc9bbff0e9b6b1594fdeb1d660e52f51ed293e4d9773cece",
+      "bks_cost": 77269,
+      "bks_routes": 98,
+      "validated": true
+    },
+    {
+      "instance": "X-n801-k40",
+      "vrp_sha256": "fe07d06c3237e27a4285f5523c4be5912af7ecbec555f482fc1d8e474fe11361",
+      "sol_sha256": "37099ec66e3931c7da7deb16cca06b071c266ff4c9efc457ca28079ba27aa7d3",
+      "bks_cost": 73305,
+      "bks_routes": 40,
+      "validated": true
+    },
+    {
+      "instance": "X-n856-k95",
+      "vrp_sha256": "eb606d99a431e6d93e9e47c86e0d2b858c41ff0e2d6bd45f570564be86781d65",
+      "sol_sha256": "573980e6087594a29ad012851b9229c57ba6fc0ae51b5ab74781c884c8ce263c",
+      "bks_cost": 88965,
+      "bks_routes": 95,
+      "validated": true
+    },
+    {
+      "instance": "X-n916-k207",
+      "vrp_sha256": "73bbb5243cb1255ecabc19372d803603647cdd4449b456e83a542559e8309d6e",
+      "sol_sha256": "bcaa4f43e3f750781f4500aaddcae182dadeecb200c5c0159594a557e6897564",
+      "bks_cost": 329179,
+      "bks_routes": 207,
+      "validated": true
+    },
+    {
+      "instance": "X-n1001-k43",
+      "vrp_sha256": "97c950e592d8a63d4f81669f1fda9762de2a79e4a213f9e7401c699a754dc492",
+      "sol_sha256": "6ea65ad25adab07adfb5d3fc2f0e591fa1c3ae7dd3ee6833d895702036fc86ff",
+      "bks_cost": 72332,
+      "bks_routes": 43,
+      "validated": true
+    }
+  ]
+}

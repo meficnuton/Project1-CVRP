@@ -1,0 +1,12 @@
+{
+  "total_runs": 384,
+  "total_validated_sol_files": 1464,
+  "failed": 0,
+  "methods": [
+    "ga",
+    "ma_w11",
+    "multistart",
+    "savings"
+  ],
+  "instances": 24
+}

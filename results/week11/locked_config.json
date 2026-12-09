@@ -1,0 +1,50 @@
+{
+  "selected_name": "MA-w11",
+  "pilot_candidate": "v5_none_p0.5",
+  "git_commit": "4b66886d45e2644f1f11991b5dd4991f8e6d9021",
+  "cli_args": [
+    "--method",
+    "ma",
+    "--ls-prob",
+    "0.5",
+    "--ls-cap",
+    "0",
+    "--ls-mode",
+    "extended",
+    "--diversity",
+    "none",
+    "--init-ls",
+    "0",
+    "--restart-patience",
+    "0",
+    "--crossover",
+    "ox",
+    "--mutation",
+    "swap",
+    "--population",
+    "24",
+    "--neighbors",
+    "20"
+  ],
+  "pilot_5s_summary": {
+    "mean_gap_pct": 2.002334108174961,
+    "best_gap_pct": 1.7339888671031687,
+    "per_instance_mean_gap": {
+      "X-n125-k30": 1.6928644736131366,
+      "X-n237-k14": 0.7373714961911101,
+      "X-n376-k94": 0.13052337979730966,
+      "X-n548-k50": 1.3310265282583622,
+      "X-n670-k130": 5.775770166470765,
+      "X-n876-k59": 2.3464486047190807
+    },
+    "mean_steps": 9245.2,
+    "mean_evaluations": 282709441.43333334,
+    "mean_ls_runs": 4614.1,
+    "milestone_mean_gaps": {
+      "1": 2.8029122328737093,
+      "2": 2.398294751986105,
+      "5": 2.002334108174961
+    }
+  },
+  "rationale": "Lowest mean gap across all pilot verification milestones: 1s=2.803%, 2s=2.398%, 5s=2.002% (best=1.734%). Batched clock + fast rotating timestamp LS + extended neighborhoods (2-opt*, Or-opt(2), intra Relocate/Swap) with p_LS=0.5 maximizes effective LS throughput (4614 LS runs in 5s) while preserving natural diversity via OX + Swap mutation + unpolished 50% offspring."
+}
