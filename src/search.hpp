@@ -17,6 +17,7 @@ using Stop = std::function<bool()>;
 Neighbors nearest(const Instance& inst, std::size_t k);
 
 enum class LSMode { Basic, Extended };
+enum class DiversityMode { None, Dedup, Biased };
 
 // Resumable first-improvement local search with per-route modification timestamps
 // and rotating customer cursor (0 false-skip).
@@ -90,6 +91,7 @@ Route crossover_tours(const Route& parent_a, const Route& parent_b,
 
 void mutate(Route& tour, std::mt19937_64& rng, Mutation kind = Mutation::Swap);
 Route flatten_routes(const Solution& sol);
+double broken_pairs_distance(const Solution& a, const Solution& b, Node num_customers);
 
 struct SearchConfig {
     std::uint64_t seed{1};
@@ -101,6 +103,9 @@ struct SearchConfig {
     Crossover crossover{Crossover::OX};
     Mutation mutation{Mutation::Swap};
     LSMode ls_mode{LSMode::Basic};
+    DiversityMode diversity{DiversityMode::None};
+    bool init_ls{false};
+    std::uint64_t restart_patience{0}; // 0 = disabled
 };
 
 struct SearchResult {
