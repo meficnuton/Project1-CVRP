@@ -1,7 +1,6 @@
-# In report/week*, track only PDF files (including nested folders).
+# In report/week*, track only the final report main.pdf.
 /report/week*/**
-!/report/week*/**/
-!/report/week*/**/*.pdf
+!/report/week*/main.pdf
 
 # C++ / CMake build artifacts
 /build*/
@@ -36,6 +35,20 @@ Desktop.ini
 *.tmp
 *.swp
 *~
+
+# Benchmark raw outputs (keep lightweight summary JSON/CSV files tracked)
+/results/**
+!/results/*/
+!/results/*/locked_config.json
+!/results/*/analysis/
+!/results/*/analysis/*.csv
+!/results/*/analysis/*.json
+!/results/*/pilot/
+!/results/*/pilot/*_summary.json
+!/results/*/test/
+!/results/*/test/all_runs.csv
+!/results/*/test/metadata.json
+!/results/*/test/validation_summary.json
 
 # Internal documents
 docs/
