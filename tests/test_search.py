@@ -87,6 +87,76 @@ class SearchTest(unittest.TestCase):
                 self.assertNotEqual(proc.returncode, 0)
                 self.assertIn(err, proc.stderr)
 
+    def test_week11_options_and_milestones(self):
+        with tempfile.TemporaryDirectory() as d:
+            outputs = []
+            for rep in range(2):
+                sol = Path(d) / f'ma-ext-{rep}.sol'
+                self.run_cli(
+                    'solve', INSTANCE, '--method', 'ma', '--out', sol,
+                    '--steps', 30, '--seed', 19, '--ls-prob', '0.5', '--ls-cap', 0,
+                    '--ls-mode', 'extended', '--diversity', 'biased',
+                    '--init-ls', 1, '--restart-patience', 10,
+                )
+                self.run_cli('validate', INSTANCE, sol)
+                outputs.append(sol.read_bytes())
+            self.assertEqual(*outputs)
+
+            dedup_sol = Path(d) / 'ma-dedup.sol'
+            self.run_cli(
+                'solve', INSTANCE, '--method', 'ma', '--out', dedup_sol,
+                '--steps', 30, '--seed', 19, '--ls-prob', '0.5', '--ls-cap', 0,
+                '--ls-mode', 'extended', '--diversity', 'dedup',
+            )
+            self.run_cli('validate', INSTANCE, dedup_sol)
+
+            # Test multistart with extended LS and milestones under CPU budget.
+            ms_sol = Path(d) / 'ms.sol'
+            ms_prefix = Path(d) / 'snap'
+            self.run_cli(
+                'solve', INSTANCE, '--method', 'multistart', '--out', ms_sol,
+                '--cpu-seconds', '0.15', '--seed', 7, '--ls-cap', 0,
+                '--ls-mode', 'extended', '--milestones', '0.05,0.1',
+                '--milestone-prefix', ms_prefix,
+            )
+            self.run_cli('validate', INSTANCE, ms_sol)
+
+            summary_csv = Path(f'{ms_prefix}_milestones.csv')
+            self.assertTrue(summary_csv.exists())
+            with summary_csv.open(newline='') as f:
+                rows = list(csv.DictReader(f))
+            self.assertEqual([r['milestone_seconds'] for r in rows], ['0.05', '0.1'])
+            reached_costs = []
+            for row in rows:
+                if row['reached'] == '1':
+                    m_val = float(row['milestone_seconds'])
+                    self.assertLessEqual(float(row['cpu_seconds']), m_val)
+                    m_sol = Path(row['sol_path'])
+                    self.assertTrue(m_sol.exists())
+                    self.run_cli('validate', INSTANCE, m_sol)
+                    reached_costs.append(int(row['cost']))
+            self.assertTrue(reached_costs)
+            self.assertTrue(all(a >= b for a, b in zip(reached_costs, reached_costs[1:])))
+
+            bad_sol = Path(d) / 'bad.sol'
+            for extra, err in (
+                (['--method', 'ga', '--ls-mode', 'extended'], '--ls-mode'),
+                (['--method', 'multistart', '--diversity', 'biased'], '--diversity'),
+                (['--method', 'multistart', '--init-ls', '1'], '--init-ls'),
+                (['--method', 'multistart', '--restart-patience', '5'], '--restart-patience'),
+                (['--method', 'ma', '--milestones', '1,2'], '--milestones'),
+                (['--method', 'ma', '--cpu-seconds', '1.0', '--milestones', '0.5,1.5',
+                  '--milestone-prefix', str(Path(d) / 'x')], '--milestones'),
+                (['--method', 'ma', '--milestones', '2,1',
+                  '--milestone-prefix', str(Path(d) / 'y')], '--milestones'),
+            ):
+                proc = subprocess.run(
+                    [EXE, 'solve', INSTANCE, '--out', str(bad_sol), *extra],
+                    capture_output=True, text=True, timeout=15,
+                )
+                self.assertNotEqual(proc.returncode, 0)
+                self.assertIn(err, proc.stderr)
+
 
 if __name__ == '__main__':
     unittest.main()
