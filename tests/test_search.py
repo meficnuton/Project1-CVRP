@@ -157,6 +157,45 @@ class SearchTest(unittest.TestCase):
                 self.assertNotEqual(proc.returncode, 0)
                 self.assertIn(err, proc.stderr)
 
+    def test_week12_swapstar_and_infeasible_options(self):
+        with tempfile.TemporaryDirectory() as d:
+            for div in ('none', 'dedup', 'biased'):
+                outputs = []
+                for rep in range(2):
+                    sol = Path(d) / f'ma-w12-{div}-{rep}.sol'
+                    self.run_cli(
+                        'solve', INSTANCE, '--method', 'ma', '--out', sol,
+                        '--steps', 30, '--seed', 23, '--ls-prob', '0.5', '--ls-cap', 0,
+                        '--ls-mode', 'swapstar', '--diversity', div,
+                        '--infeasible', 1, '--repair-prob', '0.5', '--target-feasible', '0.2',
+                    )
+                    self.run_cli('validate', INSTANCE, sol)
+                    outputs.append(sol.read_bytes())
+                self.assertEqual(*outputs)
+
+            ms_sol = Path(d) / 'ms-ss.sol'
+            self.run_cli(
+                'solve', INSTANCE, '--method', 'multistart', '--out', ms_sol,
+                '--steps', 10, '--seed', 7, '--ls-cap', 0, '--ls-mode', 'swapstar',
+            )
+            self.run_cli('validate', INSTANCE, ms_sol)
+
+            bad_sol = Path(d) / 'bad.sol'
+            for extra, err in (
+                (['--method', 'multistart', '--infeasible', '1'], '--infeasible'),
+                (['--method', 'ga', '--repair-prob', '0.5'], '--repair-prob'),
+                (['--method', 'ma', '--infeasible', '2'], '--infeasible'),
+                (['--method', 'ma', '--repair-prob', '1.2'], '--repair-prob'),
+                (['--method', 'ma', '--target-feasible', '0'], '--target-feasible'),
+                (['--method', 'ma', '--target-feasible', '1'], '--target-feasible'),
+            ):
+                proc = subprocess.run(
+                    [EXE, 'solve', INSTANCE, '--out', str(bad_sol), *extra],
+                    capture_output=True, text=True, timeout=15,
+                )
+                self.assertNotEqual(proc.returncode, 0)
+                self.assertIn(err, proc.stderr)
+
 
 if __name__ == '__main__':
     unittest.main()

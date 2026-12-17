@@ -26,8 +26,9 @@ constexpr auto kUsage =
     "    split: --tour ID,ID,...\n"
     "    ga/multistart/ma: [--steps N] [--cpu-seconds S] [--seed N]\n"
     "      [--population N] [--neighbors N] [--ls-cap N] [--ls-prob P]\n"
-    "      [--ls-mode basic|extended] [--diversity none|dedup|biased]\n"
+    "      [--ls-mode basic|extended|swapstar] [--diversity none|dedup|biased]\n"
     "      [--init-ls 0|1] [--restart-patience N]\n"
+    "      [--infeasible 0|1] [--repair-prob P] [--target-feasible P]\n"
     "      [--crossover ox|pmx|cx] [--mutation swap|inversion|insertion]\n"
     "      [--milestones S1,S2,... --milestone-prefix PREFIX] [--log FILE]\n"
     "  cvrp validate INSTANCE FILE\n";
@@ -175,8 +176,11 @@ SolveOptions parse_solve_options(int argc, char** argv) {
                     opts.cfg.ls_mode = LSMode::Basic;
                 } else if (kind == "extended") {
                     opts.cfg.ls_mode = LSMode::Extended;
+                } else if (kind == "swapstar") {
+                    opts.cfg.ls_mode = LSMode::SwapStar;
                 } else {
-                    throw std::runtime_error("unknown --ls-mode (expected basic|extended)");
+                    throw std::runtime_error(
+                        "unknown --ls-mode (expected basic|extended|swapstar)");
                 }
             } else if (flag == "--diversity") {
                 const std::string_view kind(val);
@@ -200,6 +204,32 @@ SolveOptions parse_solve_options(int argc, char** argv) {
                 }
             } else if (flag == "--restart-patience") {
                 opts.cfg.restart_patience = parse_uint(val);
+            } else if (flag == "--infeasible") {
+                const std::string_view kind(val);
+                if (kind == "0") {
+                    opts.cfg.infeasible_search = false;
+                } else if (kind == "1") {
+                    opts.cfg.infeasible_search = true;
+                } else {
+                    throw std::runtime_error("invalid --infeasible (expected 0|1)");
+                }
+            } else if (flag == "--repair-prob") {
+                std::size_t end = 0;
+                const std::string text(val);
+                opts.cfg.repair_prob = std::stod(text, &end);
+                if (end != text.size() || !std::isfinite(opts.cfg.repair_prob) ||
+                    opts.cfg.repair_prob < 0.0 || opts.cfg.repair_prob > 1.0) {
+                    throw std::runtime_error("invalid --repair-prob (expected value in [0, 1])");
+                }
+            } else if (flag == "--target-feasible") {
+                std::size_t end = 0;
+                const std::string text(val);
+                opts.cfg.target_feasible = std::stod(text, &end);
+                if (end != text.size() || !std::isfinite(opts.cfg.target_feasible) ||
+                    opts.cfg.target_feasible <= 0.0 || opts.cfg.target_feasible >= 1.0) {
+                    throw std::runtime_error(
+                        "invalid --target-feasible (expected value in (0, 1))");
+                }
             } else if (flag == "--crossover") {
                 const std::string_view kind(val);
                 if (kind == "ox") {
@@ -255,10 +285,11 @@ SolveOptions parse_solve_options(int argc, char** argv) {
         throw std::runtime_error("--ls-mode is only valid for --method multistart or ma");
     }
     if ((seen_flags.count("--diversity") || seen_flags.count("--init-ls") ||
-         seen_flags.count("--restart-patience")) &&
+         seen_flags.count("--restart-patience") || seen_flags.count("--infeasible") ||
+         seen_flags.count("--repair-prob") || seen_flags.count("--target-feasible")) &&
         opts.method != "ma") {
         throw std::runtime_error(
-            "--diversity/--init-ls/--restart-patience are only valid for --method ma");
+            "--diversity/--init-ls/--restart-patience/--infeasible/--repair-prob/--target-feasible are only valid for --method ma");
     }
     if ((seen_flags.count("--crossover") || seen_flags.count("--mutation")) &&
         opts.method != "ga" && opts.method != "ma") {

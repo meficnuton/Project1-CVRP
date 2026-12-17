@@ -11,11 +11,12 @@ namespace {
 
 using namespace cvrp;
 
-void require(bool cond) {
+void require_at(bool cond, int line) {
     if (!cond) {
-        throw std::runtime_error("search invariant failed");
+        throw std::runtime_error("search invariant failed at line " + std::to_string(line));
     }
 }
+#define require(cond) require_at((cond), __LINE__)
 
 void validate_solution(const Instance& inst, const Solution& sol) {
     std::stringstream buf;
@@ -363,6 +364,144 @@ void test_diversity_and_ma_extended() {
     require(d1.evaluations == d2.evaluations && d1.ls_runs == d2.ls_runs);
 }
 
+void test_swap_star_non_adjacent_and_random(std::mt19937_64& rng) {
+    // Two full routes (load = 8 = Q) verified exhaustively: Extended LS stays
+    // trapped at cost 219, whereas SWAP* finds a non-adjacent exchange <= 208.
+    Instance inst = make_instance(
+        {{0, 0, 0},
+         {-28, 40, 2}, {24, 13, 2}, {-12, 31, 2}, {-21, 39, 2},
+         {-23, 24, 2}, {5, 16, 2}, {-24, 17, 2}, {-7, 11, 2}},
+        8);
+    Neighbors nn = nearest(inst, 8);
+    Solution init{{{1, 4, 3, 2}, {6, 5, 7, 8}}, 0};
+    // Compute exact cost via route sum.
+    for (const auto& r : init.routes) {
+        Node prev = 0;
+        for (Node v : r) {
+            init.cost += inst.dist(prev, v);
+            prev = v;
+        }
+        init.cost += inst.dist(prev, 0);
+    }
+    require(init.cost == 219);
+
+    LocalSearch ext_ls(inst, nn, init, LSMode::Extended);
+    ext_ls.run(0, {});
+    require(ext_ls.exhausted());
+    validate_solution(inst, ext_ls.solution());
+    require(ext_ls.solution().cost == 219);
+
+    LocalSearch ss_ls(inst, nn, ext_ls.solution(), LSMode::SwapStar);
+    ss_ls.run(0, {});
+    require(ss_ls.exhausted());
+    validate_solution(inst, ss_ls.solution());
+    require(ss_ls.solution().cost <= 208 && ss_ls.solution().cost < ext_ls.solution().cost);
+
+    // Random instances: every intermediate state must remain valid and reach 0 false-skip.
+    Route tour(14);
+    std::iota(tour.begin(), tour.end(), Node{1});
+    for (int trial = 0; trial < 20; ++trial) {
+        std::vector<Customer> nodes{{0, 0, 0}};
+        for (Node k = 1; k <= 14; ++k) {
+            nodes.push_back({
+                static_cast<Cost>(rng() % 51) - 25,
+                static_cast<Cost>(rng() % 51) - 25,
+                static_cast<Cost>(1 + rng() % 5),
+            });
+        }
+        Instance rinst = make_instance(nodes, 14);
+        Neighbors rnn = nearest(rinst, 8);
+        std::shuffle(tour.begin(), tour.end(), rng);
+        Solution rinit = split(rinst, tour);
+
+        LocalSearch ls(rinst, rnn, rinit, LSMode::SwapStar);
+        while (ls.advance()) {
+            validate_solution(rinst, ls.solution());
+        }
+        require(ls.exhausted());
+
+        LocalSearch verify_ls(rinst, rnn, ls.solution(), LSMode::SwapStar);
+        while (verify_ls.advance()) {
+            require(verify_ls.solution().cost == ls.solution().cost);
+        }
+        require(verify_ls.exhausted());
+    }
+}
+
+void test_penalized_ls_repair_and_infeasible_ma() {
+    // Tight capacity Q=4: R1=[1, 2] load 4, R2=[3] load 2.
+    // Customer 2=(10,1) wants to join R2=[3=(10,0)] (load 4) or swap/merge while
+    // overloaded state load=5 is transiently explored under penalty.
+    Instance inst = make_instance(
+        {{0, 0, 0}, {10, 0, 2}, {20, 0, 2}, {21, 0, 2}, {11, 0, 1}}, 4);
+    Neighbors nn = nearest(inst, 4);
+    // Start with an already infeasible solution (load 5 > Q=4) and verify:
+    // 1) on_improve is NEVER called while excess_load > 0;
+    // 2) repair with high penalty restores feasibility and triggers valid on_improve.
+    Solution overloaded{{{1, 2, 4}, {3}}, 0};
+    for (const auto& r : overloaded.routes) {
+        Node prev = 0;
+        for (Node v : r) {
+            overloaded.cost += inst.dist(prev, v);
+            prev = v;
+        }
+        overloaded.cost += inst.dist(prev, 0);
+    }
+    require(total_excess_load(inst, overloaded) == 1);
+
+    LocalSearch pen_ls(inst, nn, overloaded, LSMode::SwapStar, 0.01);
+    require(!pen_ls.is_feasible());
+    bool saw_infeasible_callback = false;
+    pen_ls.run(0, {}, [&](const Solution& s) {
+        if (total_excess_load(inst, s) != 0) {
+            saw_infeasible_callback = true;
+        }
+        validate_solution(inst, s);
+    });
+    require(!saw_infeasible_callback);
+
+    LocalSearch repair_ls(inst, nn, pen_ls.solution(), LSMode::SwapStar, 5000.0);
+    bool saw_repaired = false;
+    repair_ls.run(0, {}, [&](const Solution& s) {
+        require(total_excess_load(inst, s) == 0);
+        validate_solution(inst, s);
+        saw_repaired = true;
+    });
+    require(repair_ls.is_feasible());
+    require(total_excess_load(inst, repair_ls.solution()) == 0);
+    validate_solution(inst, repair_ls.solution());
+    if (pen_ls.is_feasible()) {
+        require(!saw_repaired || repair_ls.solution().cost <= pen_ls.solution().cost);
+    } else {
+        require(saw_repaired);
+    }
+
+    // End-to-end MA with SwapStar + infeasible_search across all diversity modes.
+    Instance ma_inst = make_instance(
+        {{0, 0, 0}, {1, 0, 2}, {9, 0, 2}, {10, 0, 2}, {11, 0, 2}, {-4, 5, 2}, {-5, 6, 2},
+         {3, 7, 2}, {-8, -2, 2}, {14, 1, 2}, {-2, -9, 2}}, 6);
+    for (DiversityMode div : {DiversityMode::None, DiversityMode::Dedup, DiversityMode::Biased}) {
+        SearchConfig cfg;
+        cfg.seed = 2026;
+        cfg.steps = 50;
+        cfg.population = 8;
+        cfg.neighbors = 6;
+        cfg.ls_cap = 0;
+        cfg.ls_prob = 0.7;
+        cfg.ls_mode = LSMode::SwapStar;
+        cfg.diversity = div;
+        cfg.infeasible_search = true;
+        cfg.repair_prob = 0.5;
+        cfg.target_feasible = 0.2;
+
+        const SearchResult r1 = run_ma(ma_inst, cfg, {});
+        const SearchResult r2 = run_ma(ma_inst, cfg, {});
+        validate_solution(ma_inst, r1.best);
+        require(r1.best.cost == r2.best.cost && r1.best.routes == r2.best.routes);
+        require(r1.evaluations == r2.evaluations && r1.ls_runs == r2.ls_runs);
+    }
+}
+
 } // namespace
 
 int main() {
@@ -378,7 +517,9 @@ int main() {
     test_extended_intra_and_or_opt2();
     test_zero_false_skip_and_multistart_extended(rng);
     test_diversity_and_ma_extended();
+    test_swap_star_non_adjacent_and_random(rng);
+    test_penalized_ls_repair_and_infeasible_ma();
     std::cout << "Checked 200 OX/PMX/CX + mutations; validated " << accepted
-              << " accepted random moves; verified extended LS, 0 false-skip, and biased MA\n";
+              << " accepted random moves; verified SWAP*, penalized LS/repair, and infeasible MA\n";
     return 0;
 }
