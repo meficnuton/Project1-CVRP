@@ -1,0 +1,10 @@
+{
+  "total_runs": 240,
+  "total_validated_sol_files": 960,
+  "failed": 0,
+  "methods": [
+    "ma_w11",
+    "ma_w12"
+  ],
+  "instances": 24
+}
