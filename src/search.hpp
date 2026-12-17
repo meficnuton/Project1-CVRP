@@ -16,22 +16,26 @@ using Stop = std::function<bool()>;
 
 Neighbors nearest(const Instance& inst, std::size_t k);
 
-enum class LSMode { Basic, Extended };
+enum class LSMode { Basic, Extended, SwapStar };
 enum class DiversityMode { None, Dedup, Biased };
+
+Cost total_excess_load(const Instance& inst, const Solution& sol);
 
 // Resumable first-improvement local search with per-route modification timestamps
 // and rotating customer cursor (0 false-skip).
-// Each advance() call evaluates at most one candidate move.
+// Each advance() call evaluates at most one candidate move (or one route-pair in SWAP*).
 class LocalSearch {
 public:
     LocalSearch(const Instance& inst, const Neighbors& neighbors, Solution initial,
-                LSMode mode = LSMode::Basic);
+                LSMode mode = LSMode::Basic, double capacity_penalty = 0.0);
 
     bool advance();
     void run(std::uint64_t eval_cap, const Stop& stop,
              const std::function<void(const Solution&)>& on_improve = {});
     bool exhausted() const { return done_; }
     std::uint64_t evaluated() const { return evaluated_; }
+    Cost excess_load() const { return excess_load_; }
+    bool is_feasible() const { return excess_load_ == 0; }
     const Solution& solution() const { return sol_; }
 
 private:
@@ -40,15 +44,68 @@ private:
         Node pos;
     };
 
+    struct MoveResult {
+        bool accepted{false};
+        Cost delta_dist{0};
+        Cost delta_excess{0};
+    };
+
+    struct Sector {
+        std::uint16_t start{0};
+        std::uint16_t end{0};
+    };
+
+    struct Top3Insert {
+        Cost cost[3]{0, 0, 0};
+        Node slot[3]{0, 0, 0};
+        int count{0};
+
+        void push(Cost c, Node s) {
+            int pos = count;
+            while (pos > 0 && c < cost[pos - 1]) {
+                if (pos < 3) {
+                    cost[pos] = cost[pos - 1];
+                    slot[pos] = slot[pos - 1];
+                }
+                --pos;
+            }
+            if (pos < 3) {
+                cost[pos] = c;
+                slot[pos] = s;
+                if (count < 3) {
+                    ++count;
+                }
+            }
+        }
+    };
+
     const Instance& inst_;
     const Neighbors& neighbors_;
     Solution sol_;
     LSMode mode_;
+    Cost penalty_scaled_{0};
+    Cost max_load_{0};
+    Cost excess_load_{0};
     std::vector<Cost> loads_;
     std::vector<std::vector<Cost>> prefix_loads_;
     std::vector<Location> location_;
     std::vector<std::uint64_t> route_mod_;
     std::vector<std::uint64_t> cust_tested_;
+
+    std::vector<std::uint16_t> polar_angle_;
+    std::vector<Sector> route_sector_;
+    std::vector<std::uint64_t> route_ss_tested_;
+    std::vector<std::uint64_t> route_ss_mark_;
+    std::vector<Node> ss_candidates_;
+    std::vector<Cost> ss_rem_u_;
+    std::vector<Cost> ss_rem_v_;
+    std::vector<Top3Insert> ss_top3_u_;
+    std::vector<Top3Insert> ss_top3_v_;
+    bool in_swap_star_{false};
+    Node ss_r1_{0};
+    std::size_t ss_cand_idx_{0};
+    std::uint64_t ss_scan_start_{1};
+    std::uint64_t route_ss_stamp_{0};
 
     std::uint64_t move_clock_{1};
     std::uint64_t customer_scan_start_{1};
@@ -63,21 +120,35 @@ private:
     void rebuild_route(Node r);
     void remove_empty_route(Node r);
     void seek();
+    void build_swap_star_candidates(Node r1);
+    void seek_swap_star();
     bool is_substep_applicable(Node a, Node b, int sub_step) const;
-    Cost eval_and_apply_substep(Node a, Node b, int sub_step);
+    MoveResult eval_and_apply_substep(Node a, Node b, int sub_step);
 
-    Cost try_inter_relocate(Node a, Node b, bool after);
-    Cost try_inter_swap(Node a, Node b);
-    Cost try_two_opt_star_cut(Node a, Node b, bool reverse_join);
-    Cost try_two_opt_star_head_head(Node a, Node b);
-    Cost try_two_opt_star_tail_head(Node first, Node second);
-    Cost try_two_opt_star_depot_cut(Node depot_head_cust, Node cut_cust, bool reverse_join);
-    Cost try_inter_or_opt2(Node a, Node b, bool after, bool reverse_seg);
+    Cost excess_of(Cost load) const {
+        return load > inst_.capacity ? (load - inst_.capacity) : Cost{0};
+    }
+    bool would_collapse_to_single_overloaded(Cost l1, Cost l2) const {
+        return sol_.routes.size() == 2 && (l1 == 0 || l2 == 0) && (l1 + l2 > inst_.capacity);
+    }
+    Cost penalized_delta(Cost delta_dist, Cost delta_excess) const;
+    void compute_polar_angles();
+    Sector compute_route_sector(const Route& route) const;
+    static bool sectors_overlap(Sector a, Sector b);
+    bool try_swap_star_pair(Node r1, Node r2);
 
-    Cost try_intra_two_opt(Node a, Node b);
-    Cost try_intra_relocate(Node a, Node b, bool after);
-    Cost try_intra_swap(Node a, Node b);
-    Cost try_intra_or_opt2(Node a, Node b, bool after, bool reverse_seg);
+    MoveResult try_inter_relocate(Node a, Node b, bool after);
+    MoveResult try_inter_swap(Node a, Node b);
+    MoveResult try_two_opt_star_cut(Node a, Node b, bool reverse_join);
+    MoveResult try_two_opt_star_head_head(Node a, Node b);
+    MoveResult try_two_opt_star_tail_head(Node first, Node second);
+    MoveResult try_two_opt_star_depot_cut(Node depot_head_cust, Node cut_cust, bool reverse_join);
+    MoveResult try_inter_or_opt2(Node a, Node b, bool after, bool reverse_seg);
+
+    MoveResult try_intra_two_opt(Node a, Node b);
+    MoveResult try_intra_relocate(Node a, Node b, bool after);
+    MoveResult try_intra_swap(Node a, Node b);
+    MoveResult try_intra_or_opt2(Node a, Node b, bool after, bool reverse_seg);
 };
 
 enum class Crossover { OX, PMX, CX };
@@ -106,6 +177,9 @@ struct SearchConfig {
     DiversityMode diversity{DiversityMode::None};
     bool init_ls{false};
     std::uint64_t restart_patience{0}; // 0 = disabled
+    bool infeasible_search{false};
+    double repair_prob{0.5};
+    double target_feasible{0.2};
 };
 
 struct SearchResult {
